@@ -742,7 +742,10 @@ private fun LiveTvGuideScreenBody(
             for (attempt in 0 until 4) {
                 repeat(3) { androidx.compose.runtime.withFrameNanos { } }
                 if (fullscreenComing || fullscreen) break
-                if (runCatching { groupsFocus.requestFocus() }.isSuccess) break
+                // MonPlayer: on the search results no group tile is "the selected one" (Search is a
+                // button above the list), so the highlight had nowhere to go and Left did nothing.
+                val target = if (ui.selectedGroupId == ChannelGroup.SEARCH) groupSearchFocus else groupsFocus
+                if (runCatching { target.requestFocus() }.isSuccess) break
                 runCatching { groupsListState.scrollToItem((idx - 3).coerceAtLeast(0)) }
             }
         }
