@@ -229,6 +229,9 @@ open class MainActivity : ComponentActivity(), com.nuvio.tv.remote.RemoteInputOw
             menuPick = { entry ->
                 menuOpen.value = false
                 if (entry.route != routeNow) {
+                    // Leaving a settings page for somewhere else: close it first. Left on the stack, it
+                    // was saved with the page under it and came back on top the next time that page opened.
+                    if (routeNow !in MENU_PAGES && routeNow in MENU_ROUTES) navController.popBackStack()
                     if (entry.page) navController.openMenuPage(entry.route)
                     else navController.navigate(entry.route) { launchSingleTop = true }
                 }

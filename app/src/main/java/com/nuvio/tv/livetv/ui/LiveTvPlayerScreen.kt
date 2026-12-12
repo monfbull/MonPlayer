@@ -48,6 +48,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
@@ -821,11 +822,29 @@ fun LiveTvPlayerScreen(
 
     BackHandler(enabled = listVisible) { channelOverlay = ChannelOverlay.NONE }
 
+    // MonPlayer: full screen must always have the remote. It used to ask for it once, 100 ms after
+    // opening; when the guide behind took the highlight back after that, every key (Back included)
+    // went to the hidden guide and the screen looked dead. Now it's checked for as long as full
+    // screen is up, and taken back whenever nothing of the player's has it.
+    var rootHasFocus by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(700)
+            if (!embedded && !rootHasFocus && dialog == PlayerDialog.NONE && !sportsGamesOpen && !gamePanelOpen &&
+                !overlayOpen && channelOverlay == ChannelOverlay.NONE
+            ) {
+                android.util.Log.w("MonPlayerNet", "full screen didn't have the remote; taking it back")
+                runCatching { rootFocus.requestFocus() }
+            }
+        }
+    }
+
     CompositionLocalProvider {
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(if (embedded) Color.Transparent else Color.Black)
+            .onFocusChanged { rootHasFocus = it.hasFocus }
             .focusRequester(rootFocus)
             .onPreviewKeyEvent { e ->
                 if (sportsGamesOpen || gamePanelOpen || overlayOpen || dialog != PlayerDialog.NONE) return@onPreviewKeyEvent false

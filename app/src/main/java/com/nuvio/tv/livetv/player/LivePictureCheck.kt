@@ -29,7 +29,7 @@ internal object LivePictureCheck {
         if (views[player]?.get() === view) views.remove(player)
     }
 
-    @Synchronized private fun viewOf(player: Player): SurfaceView? = views[player]?.get()
+    @Synchronized fun viewOf(player: Player): SurfaceView? = views[player]?.get()
 
     /** A tiny copy of what [player] is showing, or null if it can't be looked at. */
     suspend fun sample(player: Player): IntArray? {

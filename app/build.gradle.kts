@@ -1,3 +1,6 @@
+import java.io.ByteArrayOutputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -339,6 +342,8 @@ configurations.matching { it.name.contains("UnitTest") }.configureEach {
 }
 
 dependencies {
+    // MonPlayer: writes the shipped baseline profile where Android looks for it, so a sideloaded install gets compiled.
+    implementation(libs.androidx.profileinstaller)
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
     val composeBom = platform("androidx.compose:compose-bom:2026.05.01")
 
@@ -483,3 +488,39 @@ extra["dvrSdk"] = android.sdkDirectory.absolutePath
 extra["dvrNdk"] = android.ndkVersion
 extra["dvrMpvVersion"] = dvrMpvVersion
 apply(from = rootProject.file("native/dvr/android.gradle.kts"))
+
+// MonPlayer: turn a usage profile pulled from the TV (adb shell cmd package snapshot-profile app.monplayer)
+// into src/main/baseline-prof.txt, the list of code Android compiles ahead of time after install.
+//   gradlew :app:deviceProfileToBaseline -Pprof=<file.prof> -Papk=<the APK that profile was recorded on>
+tasks.register("deviceProfileToBaseline") {
+    doLast {
+        val prof = file(providers.gradleProperty("prof").get())
+        val apk = file(providers.gradleProperty("apk").get())
+        val profile = prof.inputStream().use { com.android.tools.profgen.ArtProfile(it) }
+            ?: error("Not an ART profile: $prof")
+        val out = file("src/main/baseline-prof.txt")
+        out.bufferedWriter().use { w ->
+            com.android.tools.profgen.dumpProfile(w, profile, com.android.tools.profgen.Apk(apk), com.android.tools.profgen.ObfuscationMap.Empty)
+        }
+        println("Wrote ${out.readLines().size} lines to $out")
+    }
+}
+
+// MonPlayer: a ".dm" file to install together with the APK. With it, Android compiles the listed
+// code during the install itself (no waiting for the overnight job):
+//   adb install-multiple -r app.apk app.dm      or a PackageInstaller session holding both files.
+//   gradlew :app:makeDexMetadata -Papk=<apk>    writes <apk name>.dm beside the APK
+tasks.register("makeDexMetadata") {
+    doLast {
+        val apk = file(providers.gradleProperty("apk").get())
+        val hrp = com.android.tools.profgen.HumanReadableProfile(file("src/main/baseline-prof.txt")) { }
+            ?: error("Could not read baseline-prof.txt")
+        val profile = com.android.tools.profgen.ArtProfile(hrp, com.android.tools.profgen.ObfuscationMap.Empty, com.android.tools.profgen.Apk(apk))
+        val bytes = ByteArrayOutputStream().also { profile.save(it, com.android.tools.profgen.ArtProfileSerializer.V0_1_5_S) }.toByteArray()
+        val dm = File(apk.parentFile, apk.nameWithoutExtension + ".dm")
+        ZipOutputStream(dm.outputStream()).use { z ->
+            z.putNextEntry(ZipEntry("primary.prof")); z.write(bytes); z.closeEntry()
+        }
+        println("Wrote $dm (${bytes.size} bytes of profile)")
+    }
+}

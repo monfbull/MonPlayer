@@ -2465,7 +2465,9 @@ class LiveTvPlaybackController @Inject constructor(
             var lastFrames = -1
             var lastPicture: IntArray? = null
             var still = 0
-            repeat(MOTION_CHECKS) {
+            var starved = 0
+            var reattached = false
+            repeat(MOTION_CHECKS + MOTION_STILL_CHECKS + 1) {
                 if (currentChannel?.key != key || _player !== p || !p.isPlaying ||
                     p.playbackState != Player.STATE_READY || _state.value.error != null) return@launch
                 // Frames the decoder put on screen, and a tiny copy of what the screen shows.
@@ -2474,7 +2476,31 @@ class LiveTvPlaybackController @Inject constructor(
                 val noNewFrames = frames >= 0 && lastFrames >= 0 && frames == lastFrames
                 val samePicture = picture != null && lastPicture != null && picture.contentEquals(lastPicture)
                 still = if (noNewFrames || samePicture) still + 1 else 0
+                starved = if (noNewFrames) starved + 1 else 0
                 if (still >= MOTION_STILL_CHECKS) {
+                    Log.w("MonPlayerNet", "picture still after move: decoderStuck=$starved/$still bufferedMs=${p.totalBufferedDuration}")
+                    // MonPlayer: the chip freeze this is for shows as frames still being decoded while the
+                    // screen stays the same. A decoder that has stopped producing frames is waiting for
+                    // data; a restart there only opens a second connection, which providers punish.
+                    if (starved > 0) {
+                        com.nuvio.tv.livetv.model.LiveTvLoadReport.add("Picture paused on ${currentChannel?.name}: waiting for the stream, not restarting")
+                        return@launch
+                    }
+                    // MonPlayer: first hand the picture its screen again. That makes the decoder start over
+                    // on the same downloaded video, with no new connection to the provider (a reconnect
+                    // this soon after tuning gets the stream cut). Only if the picture still doesn't move
+                    // after that is the stream itself restarted.
+                    if (!reattached) {
+                        val view = LivePictureCheck.viewOf(p)
+                        if (view != null) {
+                            reattached = true
+                            com.nuvio.tv.livetv.model.LiveTvLoadReport.add("Picture stuck after moving ${currentChannel?.name}: reattached the screen")
+                            runCatching { p.clearVideoSurfaceView(view); p.setVideoSurfaceView(view) }
+                            still = 0; lastFrames = -1; lastPicture = null
+                            delay(MOTION_SETTLE_MS)
+                            return@repeat
+                        }
+                    }
                     Log.w(TAG, "Picture stopped after moving the video; restarting the stream")
                     com.nuvio.tv.livetv.model.LiveTvLoadReport.add("Picture froze after moving ${currentChannel?.name}; restarted")
                     restartOnNewScreen(p)
