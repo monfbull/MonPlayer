@@ -6,10 +6,8 @@ plugins {
     alias(libs.plugins.hilt)
     alias(libs.plugins.ksp)
     alias(libs.plugins.kotlin.serialization)
-    alias(libs.plugins.sentry.android.gradle)
 }
 
-import com.android.build.gradle.internal.tasks.CompileArtProfileTask
 import com.android.build.gradle.internal.tasks.L8DexDesugarLibTask
 import java.io.File
 import java.util.Properties
@@ -17,34 +15,6 @@ import java.net.URI
 import java.security.MessageDigest
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
-
-// Copies the per-API dex metadata (.dm) files AGP builds next to the binary ART profile into the APK's assets, so the
-// in-app updater can install the next version together with its profile and have it compiled at install time.
-abstract class EmbedUpdateDexMetadataTask : DefaultTask() {
-    @get:InputFiles
-    @get:PathSensitive(PathSensitivity.RELATIVE)
-    abstract val dexMetadataDirectory: ConfigurableFileCollection
-
-    @get:OutputDirectory
-    abstract val outputDirectory: DirectoryProperty
-
-    @TaskAction
-    fun embed() {
-        val target = outputDirectory.get().asFile.resolve("updater_dm")
-        target.deleteRecursively()
-        target.mkdirs()
-        val source = dexMetadataDirectory.files.firstOrNull { it.resolve("dex-metadata-map.properties").exists() } ?: return
-        val apiToFile = Properties().apply { source.resolve("dex-metadata-map.properties").inputStream().use(::load) }
-        // Written by hand instead of Properties.store, which adds a timestamp and would make the APK non-reproducible.
-        val indexLines = apiToFile.stringPropertyNames().sortedBy { it.toInt() }.map { api ->
-            val relativePath = apiToFile.getProperty(api)
-            val fileName = relativePath.substringBefore('/') + ".dm"
-            source.resolve(relativePath).copyTo(target.resolve(fileName), overwrite = true)
-            "$api=$fileName"
-        }
-        target.resolve("index.properties").writeText(indexLines.joinToString("\n", postfix = "\n"))
-    }
-}
 
 fun parseBooleanProperty(value: String?): Boolean {
     val normalized = value?.trim()?.lowercase() ?: return false
@@ -95,16 +65,6 @@ val doviStaticLibPath = resolveProperty(devProperties, localProperties, "DOVI_LI
 val doviIncludeDirPath = resolveProperty(devProperties, localProperties, "DOVI_LIBDOVI_INCLUDE_DIR")
 val doviPrebuiltRootPath = resolveProperty(devProperties, localProperties, "DOVI_LIBDOVI_PREBUILT_ROOT")
 val sponsorNames = resolveProperty(devProperties, localProperties, "SPONSOR_NAMES", "ragmehos.")
-val sentryDsn = providers.environmentVariable("SENTRY_DSN").orNull?.trim()?.takeIf { it.isNotBlank() }
-    ?: resolveProperty(devProperties, localProperties, "SENTRY_DSN")
-val sentryAuthToken = providers.environmentVariable("SENTRY_AUTH_TOKEN").orNull?.trim()?.takeIf { it.isNotBlank() }
-    ?: resolveProperty(devProperties, localProperties, "SENTRY_AUTH_TOKEN").takeIf { it.isNotBlank() }
-val sentryOrg = providers.environmentVariable("SENTRY_ORG").orNull?.trim()?.takeIf { it.isNotBlank() }
-    ?: resolveProperty(devProperties, localProperties, "SENTRY_ORG").takeIf { it.isNotBlank() }
-val sentryProject = providers.environmentVariable("SENTRY_PROJECT").orNull?.trim()?.takeIf { it.isNotBlank() }
-    ?: resolveProperty(devProperties, localProperties, "SENTRY_PROJECT").takeIf { it.isNotBlank() }
-val sentryMappingUploadEnabled = sentryAuthToken != null && sentryOrg != null && sentryProject != null
-
 fun env(name: String): String? = providers.environmentVariable(name).orNull
 
 fun truthy(value: String?): Boolean {
@@ -191,7 +151,6 @@ android {
         buildConfigField("String", "PLAYBACK_REPORTS_BASE_URL", buildConfigString(localProperties.getProperty("PLAYBACK_REPORTS_BASE_URL", "")))
         buildConfigField("String", "PREMIUMIZE_CLIENT_ID", "\"${localProperties.getProperty("PREMIUMIZE_CLIENT_ID", "")}\"")
         buildConfigField("String", "SPONSOR_NAMES", buildConfigString(sponsorNames))
-        buildConfigField("String", "SENTRY_DSN", buildConfigString(sentryDsn))
 
         // In-app updater (GitHub Releases)
         buildConfigField("String", "GITHUB_OWNER", "\"homelessbrian\"")
@@ -240,12 +199,11 @@ android {
         debug {
             buildConfigField("boolean", "FAST_TS_REWIND",
                 (providers.gradleProperty("fastTsRewind").orNull?.toBoolean() ?: true).toString())
-            signingConfig = signingConfigs.getByName("release")
+            signingConfig = signingConfigs.getByName("debug") // MonPlayer: no upstream key; debug builds use the local debug key
             isDebuggable = parseBooleanProperty(providers.gradleProperty("debuggable").orNull)
             isMinifyEnabled = false
 
             buildConfigField("boolean", "IS_DEBUG_BUILD", "true")
-            buildConfigField("String", "SENTRY_ENVIRONMENT", buildConfigString("debug"))
 
             // Dev environment (from local.dev.properties)
             buildConfigField("String", "SUPABASE_URL", buildConfigString(resolveProperty(devProperties, localProperties, "NUVIO_SUPABASE_URL")))
@@ -279,7 +237,6 @@ android {
             }
 
             buildConfigField("boolean", "IS_DEBUG_BUILD", "false")
-            buildConfigField("String", "SENTRY_ENVIRONMENT", buildConfigString("production"))
 
             // Production environment (from local.properties)
             buildConfigField("String", "SUPABASE_URL", buildConfigString(localProperties.getProperty("NUVIO_SUPABASE_URL", "")))
@@ -310,7 +267,6 @@ android {
                 "proguard-rules.pro"
             )
             buildConfigField("boolean", "IS_DEBUG_BUILD", "true")
-            buildConfigField("String", "SENTRY_ENVIRONMENT", buildConfigString("benchmark"))
             applicationIdSuffix = ".debug"
             matchingFallbacks += "release"
         }
@@ -325,8 +281,9 @@ android {
             reset()
             // Live TV fork: TV boxes are all ARM. The x86 copies (for PC emulators) only made
             // the all-in-one APK, the one most people install, far bigger.
-            include("armeabi-v7a", "arm64-v8a")
-            isUniversalApk = true
+            // MonPlayer: the target TV box is 32-bit only.
+            include("armeabi-v7a")
+            isUniversalApk = false
         }
     }
 
@@ -357,19 +314,17 @@ android {
     sourceSets {
         getByName("main") {
             jniLibs.srcDirs("src/main/jniLibs")
-            jniLibs.srcDir(layout.buildDirectory.dir("generated/usenet/jniLibs"))
             jniLibs.srcDir(layout.buildDirectory.dir("generated/dvr/jniLibs"))
             assets.srcDir(rootProject.file("native/dvr/licenses"))
-            assets.srcDir(rootProject.file("native/usenet/licenses"))
         }
     }
 
     packaging {
         jniLibs {
             useLegacyPackaging = true
-            keepDebugSymbols += "**/libnuvio_usenet.so"
-            // Audio Sync uses the JNI API; these unused native APIs duplicate runtime code.
-            excludes += listOf("lib/*/libsherpa-onnx-c-api.so", "lib/*/libsherpa-onnx-cxx-api.so")
+            // MonPlayer: the mpv library is only here for the FFmpeg libraries the recordings'
+            // commercial finder (Comskip) is built against; the mpv player itself is never used.
+            excludes += listOf("lib/*/libmpv.so", "lib/*/libplayer.so")
             // Keep one consistent native set across dependencies.
             pickFirsts += listOf(
                 "lib/*/libc++_shared.so",
@@ -446,7 +401,7 @@ if (livetvIsTestBuild) {
 androidComponents {
     onVariants(selector().withBuildType("debug")) { variant ->
         val isPlaystore = variant.productFlavors.any { it.second == "playstore" }
-        variant.applicationId.set(if (isPlaystore) "com.nuvio.appdebug" else "com.nuvio.livetv")
+        variant.applicationId.set(if (isPlaystore) "com.nuvio.appdebug" else "app.monplayer")
     }
     // Live TV fork: release builds get their own app ID too, so they install next to official
     // Nuvio and update the fork's earlier builds in place.
@@ -455,21 +410,7 @@ androidComponents {
         // Test builds (-PlivetvTestBuild=true) get their own ID, so they install next to the
         // real app instead of replacing it.
         val testBuild = (findProperty("livetvTestBuild") as String?)?.toBoolean() == true
-        if (!isPlaystore) variant.applicationId.set(if (testBuild) "com.nuvio.livetv.test" else "com.nuvio.livetv")
-    }
-    // Only the full flavor ships the in-app updater.
-    onVariants(selector().withFlavor("distribution" to "full")) { variant ->
-        // AGP makes no ART profile for debuggable variants, and ART ignores .dm files for them anyway.
-        if (variant.debuggable) return@onVariants
-        val variantName = variant.name.replaceFirstChar { it.uppercase() }
-        val embedTask = tasks.register<EmbedUpdateDexMetadataTask>("embed${variantName}UpdateDexMetadata") {
-            dexMetadataDirectory.from(provider {
-                tasks.withType<CompileArtProfileTask>()
-                    .matching { it.name == "compile${variantName}ArtProfile" }
-                    .map { it.dexMetadataDirectory }
-            })
-        }
-        variant.sources.assets?.addGeneratedSourceDirectory(embedTask, EmbedUpdateDexMetadataTask::outputDirectory)
+        if (!isPlaystore) variant.applicationId.set(if (testBuild) "app.monplayer.test" else "app.monplayer")
     }
 }
 
@@ -514,61 +455,7 @@ baselineProfile {
     }
 }
 
-sentry {
-    includeProguardMapping.set(true)
-    autoUploadProguardMapping.set(sentryMappingUploadEnabled)
-    uploadNativeSymbols.set(false)
-    autoUploadNativeSymbols.set(false)
-    includeNativeSources.set(false)
-    includeSourceContext.set(false)
-    autoUploadSourceContext.set(false)
-    includeDependenciesReport.set(false)
-    telemetry.set(false)
-    sentryAuthToken?.let(authToken::set)
-    sentryOrg?.let(org::set)
-    sentryProject?.let(projectName::set)
-    ignoredBuildTypes.set(setOf("debug"))
-    autoInstallation {
-        enabled.set(false)
-    }
-    tracingInstrumentation {
-        enabled.set(false)
-    }
-}
-
-// Same pinned speech runtime as Reshaped tester. Download only during a build, never at
-// configuration time, and verify the upstream release before adding it to the classpath.
-val sherpaOnnxVersion = "1.13.8"
-val sherpaOnnxSha256 = "633c24321e06b1fe79feafa03ea16cbc0f8a286641e2da3559bac91bdb13bd96"
-val sherpaOnnxAar = layout.buildDirectory.file("audio-sync/sherpa-onnx-$sherpaOnnxVersion.aar")
-val downloadAudioSyncRuntime by tasks.registering {
-    inputs.property("version", sherpaOnnxVersion)
-    inputs.property("sha256", sherpaOnnxSha256)
-    outputs.file(sherpaOnnxAar)
-    doLast {
-        val aar = sherpaOnnxAar.get().asFile
-        aar.parentFile.mkdirs()
-        val partial = File(aar.path + ".part")
-        val url = URI("https://github.com/k2-fsa/sherpa-onnx/releases/download/v$sherpaOnnxVersion/sherpa-onnx-$sherpaOnnxVersion.aar")
-        try {
-            url.toURL().openConnection().apply {
-                connectTimeout = 30_000
-                readTimeout = 60_000
-            }.getInputStream().use { input -> partial.outputStream().use { input.copyTo(it) } }
-            val digest = MessageDigest.getInstance("SHA-256")
-                .digest(partial.readBytes()).joinToString("") { "%02x".format(it) }
-            check(digest == sherpaOnnxSha256) { "Checksum mismatch for $url" }
-            Files.move(partial.toPath(), aar.toPath(), StandardCopyOption.REPLACE_EXISTING)
-        } finally {
-            partial.delete()
-        }
-    }
-}
-
 dependencies {
-    implementation(project(":vpn-android"))
-    implementation(project(":vpn-core"))
-    implementation(files(sherpaOnnxAar).builtBy(downloadAudioSyncRuntime))
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
     val composeBom = platform("androidx.compose:compose-bom:2026.05.01")
 
@@ -583,7 +470,6 @@ dependencies {
     implementation("androidx.core:core-splashscreen:1.0.1")
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.profileinstaller)
-    implementation("androidx.recyclerview:recyclerview:1.4.0")
     implementation(composeBom)
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.graphics)
@@ -592,7 +478,6 @@ dependencies {
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.material:material-icons-extended")
     implementation(libs.androidx.tv.material)
-    implementation(libs.androidx.tvprovider)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation("androidx.activity:activity-compose:1.11.0")
 
@@ -602,12 +487,7 @@ dependencies {
     implementation(libs.hilt.navigation.compose)
 
     // Networking
-    implementation(libs.retrofit)
-    implementation(libs.retrofit.moshi)
     implementation(libs.okhttp)
-    // Bounded-time matching for native stream profile rules.
-    implementation(libs.re2j)
-    implementation(libs.okhttp.logging)
     // Live TV: recording to a network folder (NAS / shared folder on a computer)
     implementation(libs.smbj)
     constraints {
@@ -616,8 +496,6 @@ dependencies {
             version { strictly(libs.versions.bouncycastle.get()) }
         }
     }
-    implementation(libs.moshi)
-    ksp(libs.moshi.codegen)
 
     // Coroutines
     implementation(libs.coroutines.core)
@@ -675,17 +553,12 @@ dependencies {
         "libs/lib-decoder-mpegh-release.aar"
     ))
     add("fullImplementation", files("libs/lib-decoder-iamf-release.aar"))
-    implementation(files("libs/lib-nuvio-engine-android-0.1.7.aar"))
     if (useLocalFfmpegDecoder) {
         implementation(project(":ffmpeg-decoder-downmix"))
     } else {
         implementation(files("libs/lib-decoder-ffmpeg-release.aar"))
     }
 
-    // libass - atlas-based subtitle rendering (from NuvioMedia/nuvio-libass)
-    implementation(files("libs/nuvio-libass-release.aar"))
-    // Local nextlib-mediainfo fork (static FFmpeg; no libav*.so in final AAR)
-    implementation(files("libs/nextlib-mediainfo-local.aar"))
     implementation("io.github.abdallahmehiz:mpv-android-lib:$dvrMpvVersion")
     implementation("dev.chrisbanes.haze:haze-android:1.7.2") {
         exclude(group = "org.jetbrains.compose.ui")
@@ -694,37 +567,11 @@ dependencies {
 
     implementation(libs.gson)
 
-    add("fullImplementation", files("libs/quickjs-kt-android-1.0.5-nuvio.aar"))
-    add("fullImplementation", libs.jsoup)
-    add("fullImplementation", "com.fasterxml.jackson.core:jackson-databind:2.17.0")
-    add("fullImplementation", "com.fasterxml.jackson.module:jackson-module-kotlin:2.17.0")
-    add("fullImplementation", libs.nicehttp)
-    add("fullImplementation", libs.conscrypt.android)
-    add("fullImplementation", "com.github.recloudstream.cloudstream:library:${libs.versions.cloudstream.get()}") {
-        exclude(group = "org.mozilla", module = "rhino")
-        exclude(group = "com.github.AmarullisVFX", module = "newpipeextractor")
-        exclude(group = "com.github.AmaryllisVFX", module = "newpipeextractor")
-        exclude(group = "com.github.AmaryllisVFX.newpipeextractor")
-        exclude(group = "info.debatty", module = "java-string-similarity")
-    }
-
-    // Markdown rendering
-    implementation(libs.markdown.renderer.m3)
-
-    add("fullImplementation", libs.crypto.js)
-    // QR code + local server for addon management
-    implementation(libs.nanohttpd)
+    // QR codes (add a source from your phone)
     implementation(libs.zxing.core)
 
-
-    // Supabase
-    implementation(platform(libs.supabase.bom))
-    implementation(libs.supabase.auth)
-    implementation(libs.supabase.postgrest)
-    implementation(libs.supabase.storage)
-    implementation(libs.supabase.realtime)
+    // io.ktor.http (address encoding) comes with this
     implementation(libs.ktor.client.okhttp)
-    implementation(libs.sentry.android)
 
     // Kotlinx Serialization
     implementation(libs.kotlinx.serialization.json)
@@ -732,8 +579,6 @@ dependencies {
     // Performance profiling
     implementation("androidx.metrics:metrics-performance:1.0.0-rc01")  // JankStats
     debugImplementation("androidx.compose.runtime:runtime-tracing")
-
-    add("fullImplementation", "org.webjars.npm:crypto-js:4.2.0")
 
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
@@ -754,10 +599,6 @@ dependencies {
     debugImplementation("androidx.compose.ui:ui-tooling")
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 }
-
-extra["usenetSdkDirectory"] = android.sdkDirectory.absolutePath
-extra["usenetNdkVersion"] = android.ndkVersion
-apply(from = rootProject.file("native/usenet/android.gradle.kts"))
 
 extra["dvrSdk"] = android.sdkDirectory.absolutePath
 extra["dvrNdk"] = android.ndkVersion

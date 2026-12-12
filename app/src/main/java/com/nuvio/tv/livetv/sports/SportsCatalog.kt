@@ -22,6 +22,10 @@ object SportsCatalog {
         League("football/college-football", Sport.AMERICAN_FOOTBALL, "College Football", "NCAAF", "football/college-football",
             guideWords = listOf("College Football", "NCAA Football", "NCAAF", "CFB"), regions = NA, minutes = 210,
             schoolNames = true, espnQuery = "&groups=80", color = 0xFF1E3A5F),
+        // ESPN takes one division per request ("groups=80" is FBS only), so FCS is a league of its own.
+        League("football/college-football-fcs", Sport.AMERICAN_FOOTBALL, "College Football (FCS)", "FCS", "football/college-football",
+            guideWords = listOf("College Football", "NCAA Football", "NCAAF", "CFB", "FCS"), regions = NA, minutes = 210,
+            schoolNames = true, espnQuery = "&groups=81", color = 0xFF1E3A5F),
         // ---- Basketball
         League("basketball/nba", Sport.BASKETBALL, "NBA", "NBA", "basketball/nba", guideWords = listOf("NBA"),
             regions = NA, minutes = 150, color = 0xFF1D428A),

@@ -101,9 +101,6 @@ internal fun aspectModeOf(name: String): com.nuvio.tv.ui.screens.player.AspectMo
 @Composable
 fun LiveTvPlayerScreen(
     onBack: () -> Unit,
-    onFindInNuvio: () -> Unit = {},
-    /** Find & stream: the show's movie or series page in Nuvio (one clear match). */
-    onOpenNuvioTitle: (NuvioTitle) -> Unit = { onFindInNuvio() },
     /** Overlay mode off: Left goes back to the guide with the group list open. */
     onBackToGroups: () -> Unit = onBack,
     /** The Channel Row's TV Guide tile: always the guide, even when Back would go to Sports. */
@@ -225,8 +222,8 @@ fun LiveTvPlayerScreen(
     // panel, so changes in "Play bar layout" can be seen, and goes away again after.
     var gearShowedBar by remember { mutableStateOf(false) }
     fun openGear(start: String = "") {
-        gearShowedBar = !(bannerVisible || panelFull || playback.userPaused)
-        if (gearShowedBar) { showBanner(); panelFull = true }
+        // MonPlayer: the stream settings open on their own, without bringing the bottom bar up behind them.
+        gearShowedBar = false
         gearStart = start
         dialog = PlayerDialog.OPTIONS
     }
@@ -542,7 +539,7 @@ fun LiveTvPlayerScreen(
     val nowProgram = rememberShowDetails(current?.key, current?.let { ch -> programs[ch.key]?.firstOrNull { now >= it.startMs && now < it.stopMs } })
     val watchingTitle = playback.catchupTitle ?: nowProgram?.title
     // The Calendar's bell for what's on (play bar and the full-screen menu).
-    val liveBell = com.nuvio.tv.livetv.calendar.rememberLiveBell(nowProgram.takeIf { playback.catchupTitle == null }, current)
+    val liveBell = NoLiveBell
     val bellInBar = liveBell != null && BarPart.BELL !in BarPart.parse(settings.barHidden)
     // Sports: the live game on this channel, if it can be pinned to the corner.
     val pinGame = com.nuvio.tv.livetv.sports.rememberPinnableGame(current?.key).takeIf { playback.catchupTitle == null }
@@ -1667,14 +1664,7 @@ fun LiveTvPlayerScreen(
             LiveTvOverlayMode(
                 viewModel = viewModel,
                 simpleControls = channelOverlay == ChannelOverlay.SIMPLE_GUIDE,
-                onClose = { channelOverlay = ChannelOverlay.NONE },
-                onFindInNuvio = { p, c ->
-                    channelOverlay = ChannelOverlay.NONE
-                    viewModel.findInNuvio(p, c, onTitle = onOpenNuvioTitle) { title ->
-                        LiveTvSearchBridge.request(title)
-                        onFindInNuvio()
-                    }
-                }
+                onClose = { channelOverlay = ChannelOverlay.NONE }
             )
         }
 
@@ -1937,16 +1927,7 @@ fun LiveTvPlayerScreen(
                     viewModel.previousChannel()?.let { viewModel.preview(it) }
                 },
                 bell = liveBell?.let { b -> Triple(if (b.isMovie) "Calendar" else "Bell", if (b.isMovie) (if (b.on) "On it" else "Add") else b.value, b.toggle) },
-                onSearch = viewModel.currentProgram(ch.key)
-                    ?.let { p ->
-                        {
-                            dialog = PlayerDialog.NONE
-                            viewModel.findInNuvio(p, ch, onTitle = onOpenNuvioTitle) { title ->
-                                LiveTvSearchBridge.request(title)
-                                onFindInNuvio()
-                            }
-                        }
-                    },
+                onSearch = null,
                 onReload = { dialog = PlayerDialog.NONE; viewModel.playback.retry() },
                 onMultiview = if (archive) null else {
                     { dialog = PlayerDialog.NONE; com.nuvio.tv.livetv.multiview.MultiviewQueue.addAndAnnounce(ch.key) }

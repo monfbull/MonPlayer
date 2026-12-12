@@ -107,7 +107,7 @@ internal fun BackupChannelMenu(
                 if (series.any { !it.matchKeyword && it.channel.key == channel.key && it.norm == n }) "Stop recording series" else "Record series"
             }
             val canRestart = viewModel.canWatchFromStart(channel)
-            val bell = com.nuvio.tv.livetv.calendar.rememberLiveBell(program, channel)
+            val bell = NoLiveBell
             val from = playlistNames[channel.sourceId] ?: channel.sourceName
             LiveDialog(onDismiss = onDismiss, width = 460.dp) {
                 LiveText("${channel.number}  ${channel.name}", size = 20.sp, weight = FontWeight.Bold)

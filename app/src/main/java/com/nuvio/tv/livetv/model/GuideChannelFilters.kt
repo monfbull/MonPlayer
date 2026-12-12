@@ -1,6 +1,5 @@
 package com.nuvio.tv.livetv.model
 
-import com.nuvio.tv.domain.model.normalizeLanguageCode
 import java.text.Normalizer
 import java.util.Locale
 

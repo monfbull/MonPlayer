@@ -3048,17 +3048,6 @@ class LiveTvPlaybackController @Inject constructor(
             savedRecordingId == null && savedRecordingPlaylist == null && _recordingPlayback.value == null &&
             timeshift.session == null && currentChannel?.let { fastTsCandidate(it, url, forcedMime ?: stalkerMimeType) } == true
         if (!trackDirect) retireDirectResponse()
-        // A YouTube highlight from Sports: its picture and sound are two files, played together
-        // the way trailers are (read in pieces, as YouTube slows down whole-file downloads).
-        if (currentChannel?.sourceId == com.nuvio.tv.livetv.sports.SportsVideos.SOURCE_ID) {
-            com.nuvio.tv.livetv.sports.SportsVideos.soundFor(url)?.let { sound ->
-                val factory = androidx.media3.exoplayer.source.DefaultMediaSourceFactory(com.nuvio.tv.data.trailer.YoutubeChunkedDataSourceFactory())
-                return androidx.media3.exoplayer.source.MergingMediaSource(
-                    factory.createMediaSource(MediaItem.fromUri(url)),
-                    factory.createMediaSource(MediaItem.fromUri(sound))
-                )
-            }
-        }
         return com.nuvio.tv.livetv.multiview.LiveTvMediaSourceBuilder(
             drm = currentChannel?.drm,
             mediaId = tuneMediaId,

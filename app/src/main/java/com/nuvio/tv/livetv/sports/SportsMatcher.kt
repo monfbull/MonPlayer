@@ -456,7 +456,9 @@ internal class SportsMatcher(
                         // No start time (a race weekend, a tournament): a show on now that names this
                         // event, or the competition when nothing else of its kind is on.
                         if (ev.id in noStart) {
-                            val hits = specificHits(ev.id, nt) + specificHits(ev.id, nd)
+                            // Each of the event's words once, wherever it is: a word in both the title and
+                            // the description ("school") is still one word, not two.
+                            val hits = specific[ev.id].orEmpty().count { hasWord(nt, it) || hasWord(nd, it) }
                             if (!t.namesLeague(nt, nd) && hits < 2) continue
                             when {
                                 score > 0 -> Unit

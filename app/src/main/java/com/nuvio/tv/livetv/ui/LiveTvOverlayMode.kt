@@ -82,8 +82,7 @@ private sealed interface ScheduleRow {
 internal fun LiveTvOverlayMode(
     viewModel: LiveTvViewModel,
     simpleControls: Boolean,
-    onClose: () -> Unit,
-    onFindInNuvio: (EpgProgram, LiveChannel) -> Unit
+    onClose: () -> Unit
 ) {
     // Guide Size (Settings → Live TV) sets the size of overlay mode too: text, icons and rows.
     val sizeSettings by viewModel.settings.collectAsStateWithLifecycle()
@@ -97,7 +96,7 @@ internal fun LiveTvOverlayMode(
         LocalOverlayScale provides if (simpleControls) textScale.coerceAtLeast(1.2f) else textScale,
         LocalOverlayRowScale provides if (simpleControls) rowScale.coerceAtLeast(1.2f) else rowScale
     ) {
-        OverlayModeContent(viewModel, onClose, onFindInNuvio, autoClose = !simpleControls)
+        OverlayModeContent(viewModel, onClose, autoClose = !simpleControls)
     }
 }
 
@@ -122,7 +121,6 @@ private fun odp(v: Float): androidx.compose.ui.unit.Dp = (v * LocalOverlayScale.
 private fun OverlayModeContent(
     viewModel: LiveTvViewModel,
     onClose: () -> Unit,
-    onFindInNuvio: (EpgProgram, LiveChannel) -> Unit,
     autoClose: Boolean
 ) {
     val ui by viewModel.uiState.collectAsStateWithLifecycle()
@@ -545,7 +543,7 @@ private fun OverlayModeContent(
     }
     futurePrompt?.let { (ch, p) ->
         val first = remember { FocusRequester() }
-        val bell = com.nuvio.tv.livetv.calendar.rememberLiveBell(p, ch)
+        val bell = NoLiveBell
         LiveDialog(onDismiss = { futurePrompt = null; activity++ }, width = 460.dp) {
             LiveText(titleMarks(p.title).title, size = osp(20f), weight = FontWeight.Bold, maxLines = 2)
             LiveText(
@@ -554,12 +552,9 @@ private fun OverlayModeContent(
             )
             Spacer(Modifier.height(14.dp))
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                MenuItem("Find & stream in Nuvio", Modifier.focusRequester(first)) {
-                    futurePrompt = null
-                    onFindInNuvio(p, ch)
-                }
                 MenuItem(
-                    if (user.reminders.any { it.channelKey == ch.key && it.startMs == p.startMs }) "Cancel reminder" else "Remind me"
+                    if (user.reminders.any { it.channelKey == ch.key && it.startMs == p.startMs }) "Cancel reminder" else "Remind me",
+                    Modifier.focusRequester(first)
                 ) {
                     viewModel.toggleReminder(ch, p)
                     futurePrompt = null

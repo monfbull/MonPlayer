@@ -3,8 +3,6 @@ package com.nuvio.tv.livetv.sports
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nuvio.tv.core.profile.ProfileManager
-import com.nuvio.tv.domain.model.enabledAddons
-import com.nuvio.tv.domain.repository.AddonRepository
 import com.nuvio.tv.livetv.data.LiveTvChannelStore
 import com.nuvio.tv.livetv.data.LiveTvPreferences
 import com.nuvio.tv.livetv.model.LiveChannel
@@ -31,7 +29,6 @@ class SportsWatchViewModel @Inject constructor(
     private val repo: SportsRepository,
     private val channels: LiveTvChannelStore,
     preferences: LiveTvPreferences,
-    addons: AddonRepository,
     private val profiles: ProfileManager,
     private val selection: SportsWatchSelection,
 ) : ViewModel() {
@@ -74,11 +71,7 @@ class SportsWatchViewModel @Inject constructor(
                 a.eventChannels == b.eventChannels && a.networkChannels == b.networkChannels &&
                 a.teamChannels == b.teamChannels && a.leagueChannels == b.leagueChannels
         },
-        addons.getInstalledAddons().map { installed ->
-            installed.enabledAddons().mapTo(HashSet()) {
-                "addon:${Integer.toHexString(it.baseUrl.hashCode())}:"
-            } as Set<String>
-        }.distinctUntilChanged(),
+        kotlinx.coroutines.flow.flowOf(emptySet<String>()),
         ParentalControls.unlocked,
     ) { user, live, sports, enabled, unlocked -> SportsWatchRules(user, live, sports, enabled, unlocked) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)

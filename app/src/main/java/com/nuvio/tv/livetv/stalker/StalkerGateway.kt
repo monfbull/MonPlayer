@@ -16,7 +16,6 @@ import com.nuvio.tv.livetv.data.LiveTvPreferences
 import com.nuvio.tv.livetv.model.LiveChannel
 import com.nuvio.tv.livetv.model.PlaylistSource
 import com.nuvio.tv.core.profile.ProfileManager
-import com.nuvio.tv.data.local.ProfileDataStore
 import com.nuvio.vpn.android.VpnHttpClient
 import com.nuvio.vpn.android.VpnPlaybackProtection
 import com.nuvio.vpn.core.ProtectionMode
@@ -64,7 +63,6 @@ import kotlin.coroutines.resumeWithException
 class StalkerGateway @Inject constructor(
     private val prefs: LiveTvPreferences,
     private val profiles: ProfileManager,
-    private val profileDataStore: ProfileDataStore,
 ) {
     private class OwnedPolicy(val source: PlaylistSource, val policy: WeakReference<StalkerMediaPolicy>)
     private class Session(val config: StalkerConfig, val routing: String, val client: StalkerClient)
@@ -186,11 +184,8 @@ class StalkerGateway @Inject constructor(
     } ?: StalkerResolvedStream(channel.url, channel.headers)
 
     private suspend fun awaitProfile() = withTimeout(10_000L) {
-        val savedId = VpnPlaybackProtection.activeUserProfile().takeIf { it > 0 }
-            ?: profileDataStore.activeProfileId.first()
-        VpnPlaybackProtection.initializeActiveUserProfile(savedId)
-        // ProfileManager starts with a placeholder; do not read another profile's sources.
-        profiles.activeProfileId.first { it == savedId }
+        // One profile only: nothing to wait for.
+        profiles.activeProfileId.first()
     }
 
     suspend fun prepare(channel: LiveChannel): StalkerPlayback = prepare(channel, probeMimeType = true)

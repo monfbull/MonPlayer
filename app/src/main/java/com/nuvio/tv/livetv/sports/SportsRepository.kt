@@ -69,13 +69,12 @@ class SportsRepository @Inject constructor(
     private val guideDb: EpgDatabase,
     private val playback: LiveTvPlaybackController,
     private val addonSource: SportsAddonSource,
-    youTube: com.nuvio.tv.data.trailer.InAppYouTubeExtractor,
     private val probeHistory: SportsProbeHistory,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val feeds = SportsFeeds()
     // Official highlights and condensed games (ESPN, NHL, MLB, YouTube via TheSportsDB).
-    private val videos = SportsVideos({ feeds.dataRaw(it) }, youTube)
+    private val videos = SportsVideos({ feeds.dataRaw(it) })
     // In the app's cache (see SportsDiskCache); made again if "Clear cache" emptied it meanwhile.
     private val sportsDir = SportsDiskCache.directory(context.filesDir, context.cacheDir)
     private val dir: File get() = sportsDir.apply { mkdirs() }

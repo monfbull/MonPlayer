@@ -845,18 +845,34 @@ internal fun rememberShowDetails(channelKey: String?, program: EpgProgram?): Epg
     return state.value
 }
 
+/** What a 24/7 channel plays. MonPlayer has no title look-ups, so nothing fills this in. */
+internal class ChannelAbout(
+    val name: String,
+    val description: String? = null,
+    val releaseInfo: String? = null,
+    val released: String? = null,
+    val genres: List<String> = emptyList(),
+    val imdbRating: Float? = null,
+    val poster: String? = null,
+    val background: String? = null
+)
+
+/** The Calendar and its bell are not part of MonPlayer: there is never a bell to offer. */
+internal class LiveBell(val label: String, val on: Boolean, val isMovie: Boolean, val value: String, val toggle: () -> Unit)
+internal val NoLiveBell: LiveBell? = null
+
 /** Looks up what a 24/7 channel plays (see LiveTvViewModel.channelAbout). */
-internal val LocalChannelAbout = androidx.compose.runtime.staticCompositionLocalOf<suspend (com.nuvio.tv.livetv.model.LiveChannel, String?) -> com.nuvio.tv.domain.model.MetaPreview?> { { _, _ -> null } }
+internal val LocalChannelAbout = androidx.compose.runtime.staticCompositionLocalOf<suspend (com.nuvio.tv.livetv.model.LiveChannel, String?) -> ChannelAbout?> { { _, _ -> null } }
 
 /**
  * What a 24/7 channel plays (description, year, genres), when the channel has no real listing
  * for now. Null for normal channels and while looking it up.
  */
 @Composable
-internal fun rememberChannelAbout(channel: com.nuvio.tv.livetv.model.LiveChannel?, program: EpgProgram?): com.nuvio.tv.domain.model.MetaPreview? {
+internal fun rememberChannelAbout(channel: com.nuvio.tv.livetv.model.LiveChannel?, program: EpgProgram?): ChannelAbout? {
     val loader = LocalChannelAbout.current
     val noListing = channel != null && com.nuvio.tv.livetv.data.LiveTvPosterResolver.isChannelFiller(channel, program)
-    val state = androidx.compose.runtime.produceState<com.nuvio.tv.domain.model.MetaPreview?>(null, channel?.key, noListing, program?.title) {
+    val state = androidx.compose.runtime.produceState<ChannelAbout?>(null, channel?.key, noListing, program?.title) {
         value = if (channel != null && noListing) loader(channel, program?.title) else null
     }
     return state.value
@@ -890,7 +906,7 @@ internal fun metaWithYear(parts: List<String?>, year: Int?): String {
 }
 
 /** "2014– · Comedy, Drama · ★ 8.1" for a 24/7 channel's show. */
-internal fun aboutLine(m: com.nuvio.tv.domain.model.MetaPreview): String =
+internal fun aboutLine(m: ChannelAbout): String =
     listOfNotNull(
         (m.releaseInfo ?: m.released)?.takeIf { it.isNotBlank() },
         m.genres.take(2).joinToString(", ").takeIf { it.isNotBlank() },
@@ -899,41 +915,9 @@ internal fun aboutLine(m: com.nuvio.tv.domain.model.MetaPreview): String =
 
 // ---------------------------------------------------------------- corner rounding
 
-@dagger.hilt.EntryPoint
-@dagger.hilt.InstallIn(dagger.hilt.components.SingletonComponent::class)
-internal interface LiveCornerEntryPoint {
-    fun layoutPreferences(): com.nuvio.tv.data.local.LayoutPreferenceDataStore
-}
-
-/**
- * Nuvio's poster corner setting (Settings › Layout), followed by Live TV's tiles, posters and
- * preview so they're rounded the same as the posters on the home screen. Per profile, like
- * Nuvio's own setting.
- */
-internal object LiveCorners {
-    private val _radius = kotlinx.coroutines.flow.MutableStateFlow(12)
-    val radius: kotlinx.coroutines.flow.StateFlow<Int> = _radius
-    @Volatile private var started = false
-
-    fun start(context: android.content.Context) {
-        if (started) return
-        started = true
-        val entry = runCatching {
-            dagger.hilt.android.EntryPointAccessors.fromApplication(context.applicationContext, LiveCornerEntryPoint::class.java)
-        }.getOrNull() ?: return
-        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO).launch {
-            runCatching { entry.layoutPreferences().posterCardCornerRadiusDp.collect { _radius.value = it.coerceIn(0, 40) } }
-        }
-    }
-}
-
-/** The corner rounding for Live TV's cards and tiles (the same as Nuvio's posters). */
+/** The corner rounding for Live TV's cards and tiles. */
 @Composable
-internal fun liveCorner(): androidx.compose.ui.unit.Dp {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    androidx.compose.runtime.remember { LiveCorners.start(context) }
-    return LiveCorners.radius.collectAsState().value.dp
-}
+internal fun liveCorner(): androidx.compose.ui.unit.Dp = 12.dp
 
 /**
  * A message over the video ("Reconnecting…") with the reason underneath, wrapped onto as many

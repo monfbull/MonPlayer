@@ -84,7 +84,6 @@ import com.nuvio.tv.livetv.ui.LiveTvSettingsViewModel
 import com.nuvio.tv.livetv.ui.TextInputDialog
 import com.nuvio.tv.ui.components.NuvioDialog
 import com.nuvio.tv.livetv.model.effectiveGuideSize
-import com.nuvio.tv.ui.screens.collection.NuvioTextField
 import com.nuvio.tv.ui.theme.NuvioTheme
 import com.nuvio.tv.ui.theme.brandWordmarkResource
 import kotlinx.coroutines.delay
@@ -117,7 +116,7 @@ internal enum class LiveTvPage(
     INTEGRATION(R.string.iptv_settings_live_tv, R.string.iptv_settings_how_live_tv_shows_up_in_the_rest, R.string.iptv_settings_integration)
 }
 
-private val LIVE_TABS = listOf(LiveTvPage.MAIN, LiveTvPage.GUIDE, LiveTvPage.PLAYBACK, LiveTvPage.RECORDINGS, LiveTvPage.INTEGRATION)
+private val LIVE_TABS = listOf(LiveTvPage.MAIN, LiveTvPage.GUIDE, LiveTvPage.PLAYBACK, LiveTvPage.RECORDINGS)
 
 /** The row of tabs across the top of Live TV settings; moving onto one shows it. */
 @Composable
@@ -168,14 +167,12 @@ private val LocalLiveFlat = androidx.compose.runtime.compositionLocalOf { false 
 /** Standalone version, opened from the guide's long-press menu. */
 @Composable
 fun LiveTvSettingsScreen(
-    onBack: () -> Unit = {},
-    /** Opens Settings › Profiles & Sync (Sync & backups). */
-    onOpenSharing: (() -> Unit)? = null,
+    @Suppress("UNUSED_PARAMETER") onBack: () -> Unit = {},
     viewModel: LiveTvSettingsViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
     SettingsStandaloneScaffold(title = context.getString(LIVE_TV_TITLE), subtitle = context.getString(LIVE_TV_SUBTITLE)) {
-        LiveTvSettingsContent(viewModel = viewModel, page = LiveTvPage.ALL, onOpenSharing = onOpenSharing)
+        LiveTvSettingsContent(viewModel = viewModel, page = LiveTvPage.ALL)
     }
 }
 
@@ -226,7 +223,6 @@ private sealed interface LiveDialog {
     data object AddStalker : LiveDialog
     data object AddEpg : LiveDialog
     data object AddFromPhone : LiveDialog
-    data object AddFromAddon : LiveDialog
     data class PlaylistActions(val source: PlaylistSource) : LiveDialog
     data class CatchupZone(val source: PlaylistSource) : LiveDialog
     data class EditPlaylist(val source: PlaylistSource) : LiveDialog
@@ -258,10 +254,6 @@ private sealed interface LiveDialog {
     data object CustomGroups : LiveDialog
     data object ChannelRow : LiveDialog
     data object BackupOrder : LiveDialog
-    data object ConfirmRestore : LiveDialog
-    data object BackupPhone : LiveDialog
-    data object BackupsOnTv : LiveDialog
-    data class ConfirmRestoreBackup(val backup: com.nuvio.tv.livetv.sync.LiveTvBackupFile.Backup) : LiveDialog
     data object PinCheck : LiveDialog
     data object PinNew : LiveDialog
     data object PinRemove : LiveDialog
@@ -270,11 +262,8 @@ private sealed interface LiveDialog {
     data object Reminders : LiveDialog
     data object StartPage : LiveDialog
     data object NameEditor : LiveDialog
-    data object PosterTest : LiveDialog
     data object ButtonTester : LiveDialog
     data object LoadReport : LiveDialog
-    data object HomeRowSource : LiveDialog
-    data object HomeRowTitle : LiveDialog
     data class ConfirmDeletePlaylist(val source: PlaylistSource) : LiveDialog
     data class ConfirmDeleteEpg(val source: EpgSource) : LiveDialog
     /** "Are you sure?" before a reset, clear or similar. */
@@ -375,15 +364,12 @@ private fun sourceStatus(context: Context, enabled: Boolean, updated: Long, erro
 internal fun LiveTvSettingsContent(
     viewModel: LiveTvSettingsViewModel = hiltViewModel(),
     initialFocusRequester: FocusRequester? = null,
-    page: LiveTvPage = LiveTvPage.ALL,
-    /** Opens Settings › Profiles & Sync, where Setup Sync and backups live. */
-    onOpenSharing: (() -> Unit)? = null
+    page: LiveTvPage = LiveTvPage.ALL
 ) {
     val context = LocalContext.current
     // HUB: one Live TV page with its own row of tabs; the tab picked is the page shown.
     val hub = page == LiveTvPage.HUB
-    val jump = LocalSettingsSearchJump.current
-    var tab by remember(jump) { mutableStateOf(jump?.destination?.livePage ?: LiveTvPage.MAIN) }
+    var tab by remember { mutableStateOf(LiveTvPage.MAIN) }
     @Suppress("NAME_SHADOWING") val page = if (hub) tab else page
     fun show(p: LiveTvPage) = page == LiveTvPage.ALL || page == p
     val flat = page != LiveTvPage.ALL && page != LiveTvPage.MAIN
@@ -399,20 +385,14 @@ internal fun LiveTvSettingsContent(
     val profiles by viewModel.profiles.collectAsStateWithLifecycle()
     val hiddenPlaylistsByProfile by viewModel.hiddenPlaylistsByProfile.collectAsStateWithLifecycle()
     var dialog by remember { mutableStateOf<LiveDialog?>(null) }
-    /** The backup file section's last result ("Saved to …", "Restored"), shown as its summary. */
-    var backupMessage by remember { mutableStateOf<String?>(null) }
     var dnsChoice by remember { mutableStateOf(com.nuvio.tv.livetv.data.ForkDns.choice) }
-    val drive by viewModel.driveSync.state.collectAsStateWithLifecycle()
-    val cloud by viewModel.cloudSync.state.collectAsStateWithLifecycle()
     val developerToolsOn by com.nuvio.tv.livetv.model.DeveloperTools.enabled.collectAsStateWithLifecycle()
-    val onDemandHas by viewModel.onDemand.hasContent.collectAsStateWithLifecycle()
-    val onDemandStatus by viewModel.onDemand.status.collectAsStateWithLifecycle()
     var pinWrong by remember { mutableStateOf(false) }
 
     fun update(t: (LiveTvSettings) -> LiveTvSettings) = viewModel.update(t)
 
     // Every section starts folded; OK on its header opens or closes it (not remembered).
-    var open by remember(jump) { mutableStateOf(setOfNotNull(jump?.destination?.section)) }
+    var open by remember { mutableStateOf(emptySet<String>()) }
     fun toggle(key: String) { open = if (key in open) open - key else open + key }
     /** Asks before doing something that can't simply be undone. */
     fun confirm(title: String, message: String, label: String, action: () -> Unit) {
@@ -446,7 +426,7 @@ internal fun LiveTvSettingsContent(
         if (hub) LiveTabRow(selected = tab, first = initialFocusRequester, onSelect = { tab = it })
         androidx.compose.runtime.key(page) {
         androidx.compose.runtime.CompositionLocalProvider(LocalLiveFlat provides flat) {
-        val listState = rememberSettingsSearchListState()
+        val listState = androidx.compose.foundation.lazy.rememberLazyListState()
         val settleScope = androidx.compose.runtime.rememberCoroutineScope()
         val hiddenTop = with(androidx.compose.ui.platform.LocalDensity.current) { 150.dp.toPx() }
         LazyColumn(
@@ -469,24 +449,6 @@ internal fun LiveTvSettingsContent(
             contentPadding = PaddingValues(bottom = 18.dp),
             verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.md)
         ) {
-            // ------------------------------------------------------------ Sync & backups
-            // Setup Sync, Google Drive and backup files live in Settings › Profiles & Sync; this
-            // row takes you there.
-            if (show(LiveTvPage.MAIN) && onOpenSharing != null) item(key = "sync_shortcut") {
-                val syncStatus = when {
-                    cloud.available && cloud.signedIn && cloud.enabled -> context.getString(R.string.live_sync_shortcut_on)
-                    !cloud.available && drive.connected -> context.getString(R.string.live_sync_shortcut_on)
-                    else -> context.getString(R.string.live_sync_shortcut_off)
-                }
-                SettingsActionRow(
-                    title = context.getString(R.string.live_sync_shortcut_title),
-                    subtitle = syncStatus + " · " + context.getString(R.string.live_sync_shortcut_opens),
-                    onClick = onOpenSharing,
-                    leadingIcon = Icons.Default.Backup,
-                    modifier = if (firstRequester != null) Modifier.focusRequester(firstRequester) else Modifier
-                )
-            }
-
             // ------------------------------------------------------------ Playlists & Guides
             if (show(LiveTvPage.MAIN)) item(key = "sources") {
                 LiveSection(
@@ -544,12 +506,6 @@ internal fun LiveTvSettingsContent(
                         subtitle = context.getString(R.string.iptv_settings_use_the_portal_url_and_mac_address_supplied),
                         leadingIcon = Icons.Default.Add,
                         onClick = { dialog = LiveDialog.AddStalker }
-                    )
-                    SettingsActionRow(
-                        title = context.getString(R.string.iptv_addon_add_title),
-                        subtitle = context.getString(R.string.iptv_addon_add_subtitle),
-                        leadingIcon = Icons.Default.Add,
-                        onClick = { dialog = LiveDialog.AddFromAddon }
                     )
                     SubHeading(context.getString(R.string.iptv_settings_tv_guides_epg))
                     epgs.forEach { e ->
@@ -760,99 +716,6 @@ internal fun LiveTvSettingsContent(
                         context.getString(R.string.iptv_settings_replaces_the_playlist_s_numbers_with_each_channel),
                         s.sequentialNumbers,
                         { update { it.copy(sequentialNumbers = !it.sequentialNumbers) } }
-                    )
-                }
-            }
-
-            // ------------------------------------------------------------ On Demand
-            if (show(LiveTvPage.ON_DEMAND)) item(key = "on_demand") {
-                LiveSection(
-                    title = context.getString(R.string.iptv_settings_on_demand),
-                    summary = when {
-                        onDemandStatus.loading -> onDemandStatus.message ?: context.getString(R.string.iptv_settings_importing_movies_and_series)
-                        !onDemandHas -> context.getString(R.string.iptv_settings_nothing_imported_yet)
-                        else -> context.getString(R.string.iptv_settings_movies_series_imported) + when {
-                            !s.onDemandEnabled -> context.getString(R.string.iptv_settings_switched_off)
-                            s.onDemandInSidebar -> context.getString(R.string.iptv_settings_in_the_side_menu)
-                            else -> ""
-                        }
-                    },
-                    icon = Icons.Default.Movie,
-                    open = "on_demand" in open,
-                    onToggle = { toggle("on_demand") },
-                    focusFirst = firstFocus(LiveTvPage.ON_DEMAND)
-                ) {
-                    Text(
-                        text = context.getString(R.string.iptv_settings_movies_and_series_from_xtream_logins_with_movies),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = NuvioTheme.colors.TextSecondary,
-                        modifier = Modifier.padding(horizontal = NuvioTheme.spacing.lg, vertical = NuvioTheme.spacing.sm)
-                    )
-                    if (onDemandStatus.loading) LoadingLine(onDemandStatus.message ?: context.getString(R.string.iptv_settings_importing_movies_and_series))
-                    SubHeading(context.getString(R.string.iptv_settings_providers))
-                    SettingsActionRow(
-                        context.getString(R.string.iptv_settings_update_movies_series_now),
-                        onDemandStatus.message ?: if (onDemandHas) context.getString(R.string.iptv_settings_imported_updates_once_a_day_by_itself) else context.getString(R.string.iptv_settings_nothing_imported_yet),
-                        onClick = { viewModel.onDemand.refreshNow() }
-                    )
-                    // One switch per Xtream login (logins added before On Demand start switched off).
-                    playlists.filter { it.hasVod }.forEach { pl ->
-                        SettingsToggleRow(
-                            context.getString(R.string.iptv_settings_movies_series_from_1_s, pl.name),
-                            if (pl.importVod) context.getString(R.string.iptv_settings_included) else context.getString(R.string.iptv_settings_not_included_switch_on_to_import_this_provider),
-                            pl.importVod,
-                            { viewModel.savePlaylist(pl.copy(importVod = !pl.importVod, vodSwitchSet = true)) }
-                        )
-                    }
-                    SubHeading(context.getString(R.string.iptv_settings_browsing))
-                    var pickingSort by remember { mutableStateOf(false) }
-                    val defaultSort = com.nuvio.tv.livetv.ondemand.VodSort.parse(s.vodDefaultSort)?.first
-                        ?: com.nuvio.tv.livetv.ondemand.VodSort.DEFAULT
-                    SettingsActionRow(
-                        title = context.getString(R.string.iptv_settings_default_sort_order),
-                        subtitle = context.getString(R.string.iptv_settings_how_each_group_is_sorted_unless_you_pick),
-                        value = stringResource(com.nuvio.tv.livetv.ondemand.vodSortLabelResource(defaultSort)),
-                        onClick = { pickingSort = true }
-                    )
-                    if (pickingSort) com.nuvio.tv.livetv.ondemand.VodSortPicker(
-                        title = context.getString(R.string.iptv_settings_default_sort_order),
-                        current = defaultSort,
-                        onPick = { picked ->
-                            pickingSort = false
-                            val p = picked ?: com.nuvio.tv.livetv.ondemand.VodSort.DEFAULT
-                            update { it.copy(vodDefaultSort = com.nuvio.tv.livetv.ondemand.VodSort.encode(p)) }
-                        },
-                        onDismiss = { pickingSort = false }
-                    )
-                    SettingsToggleRow(
-                        context.getString(R.string.iptv_settings_merge_duplicates),
-                        context.getString(R.string.iptv_settings_shows_each_movie_or_series_once_even_when),
-                        s.vodMergeDuplicates,
-                        { update { it.copy(vodMergeDuplicates = !it.vodMergeDuplicates) } }
-                    )
-                    SettingsToggleRow(
-                        context.getString(R.string.iptv_settings_hide_non_english_titles),
-                        context.getString(R.string.iptv_settings_hide_non_english_titles_sub),
-                        s.vodHideNonEnglish,
-                        { update { it.copy(vodHideNonEnglish = !it.vodHideNonEnglish) } }
-                    )
-                    SettingsToggleRow(
-                        context.getString(R.string.iptv_settings_play_straight_from_my_provider),
-                        context.getString(R.string.iptv_settings_play_on_a_title_opened_from_on_demand),
-                        s.onDemandPlayDirect,
-                        { update { it.copy(onDemandPlayDirect = !it.onDemandPlayDirect) } }
-                    )
-                    SettingsToggleRow(
-                        context.getString(R.string.iptv_settings_use_posters_from_my_addons),
-                        context.getString(R.string.iptv_settings_your_addons_posters_where_they_have_the_title),
-                        s.onDemandAddonPosters,
-                        { update { it.copy(onDemandAddonPosters = !it.onDemandAddonPosters) } }
-                    )
-                    SettingsActionRow(
-                        context.getString(R.string.iptv_settings_show_hidden_categories), context.getString(R.string.iptv_settings_brings_back_every_on_demand_category_you_hid),
-                        "${user.vodHiddenCategories.size}", onClick = {
-                            confirm(context.getString(R.string.iptv_settings_show_hidden_categories_2), context.getString(R.string.iptv_settings_every_on_demand_category_you_hid_comes_back), context.getString(R.string.iptv_settings_show)) { viewModel.clearVodHidden() }
-                        }
                     )
                 }
             }
@@ -1421,235 +1284,6 @@ internal fun LiveTvSettingsContent(
                         hoursLabel(context, s.epgPastHours), onClick = { dialog = LiveDialog.PastHours }
                     )
                     SettingsNote(context.getString(R.string.iptv_settings_guide_time_shift_is_set_for_each_guide))
-                    val clearContext = androidx.compose.ui.platform.LocalContext.current
-                    SettingsActionRow(
-                        context.getString(R.string.iptv_settings_clear_posters_and_show_info),
-                        context.getString(R.string.iptv_settings_forgets_the_posters_and_show_info_found_for),
-                        onClick = {
-                            confirm(
-                                context.getString(R.string.iptv_settings_clear_posters_and_show_info_2),
-                                context.getString(R.string.iptv_settings_live_tv_forgets_every_poster_and_show_description),
-                                context.getString(R.string.action_clear)
-                            ) {
-                                viewModel.clearPosterData()
-                                android.widget.Toast.makeText(clearContext, context.getString(R.string.iptv_settings_posters_and_show_info_cleared), android.widget.Toast.LENGTH_SHORT).show()
-                            }
-                        }
-                    )
-                }
-            }
-
-            // ------------------------------------------------------------ Home Screen & Nuvio
-            if (show(LiveTvPage.INTEGRATION)) item(key = "nuvio") {
-                LiveSection(
-                    title = context.getString(R.string.iptv_settings_home_screen_nuvio),
-                    summary = context.getString(R.string.iptv_settings_the_live_tv_row_inside_nuvio_s_home),
-                    icon = Icons.Default.Home,
-                    open = "nuvio" in open,
-                    onToggle = { toggle("nuvio") },
-                    focusFirst = firstFocus(LiveTvPage.INTEGRATION)
-                ) {
-                    // ---- Live TV row on the home screen
-                    // On or off for the Nuvio profile in use (each profile has its own choice).
-                    val homeProfileContext = androidx.compose.ui.platform.LocalContext.current
-                    val homeProfileId by remember {
-                        dagger.hilt.android.EntryPointAccessors.fromApplication(
-                            homeProfileContext.applicationContext, com.nuvio.tv.livetv.startup.LiveTvStartupEntryPoint::class.java
-                        ).profileManager()
-                    }.activeProfileId.collectAsStateWithLifecycle()
-                    val homeRowOn = homeProfileId !in s.homeRowHiddenProfiles
-                    // Options with several choices open a list to pick from (they used to change
-                    // to the next choice on every press, like a switch).
-                    var picking by remember { mutableStateOf<String?>(null) }
-                    val shapeChoices = listOf(
-                        "WIDE" to context.getString(R.string.iptv_settings_wide),
-                        "TALL" to context.getString(R.string.iptv_settings_tall),
-                        "SQUARE" to context.getString(R.string.iptv_settings_square)
-                    )
-                    val orderChoices = listOf(
-                        "yours" to context.getString(R.string.iptv_settings_your_order),
-                        "number" to context.getString(R.string.iptv_settings_channel_number),
-                        "ending" to context.getString(R.string.iptv_settings_ending_soonest)
-                    )
-                    when (picking) {
-                        "launcher_shape" -> SettingsSingleChoiceDialog(
-                            title = context.getString(R.string.iptv_settings_card_shape),
-                            options = shapeChoices.map { (v, t) -> SettingsPickerOption(v, t) },
-                            selectedValue = s.launcherCardShape.ifBlank { "WIDE" },
-                            onOptionSelected = { v ->
-                                picking = null
-                                update { st -> st.copy(launcherCardShape = v) }
-                                com.nuvio.tv.livetv.home.LiveTvLauncherRows.refresh(homeProfileContext, afterMs = 1_500)
-                            },
-                            onDismiss = { picking = null }
-                        )
-                        "row_order" -> SettingsSingleChoiceDialog(
-                            title = context.getString(R.string.iptv_settings_row_order),
-                            options = orderChoices.map { (v, t) -> SettingsPickerOption(v, t) },
-                            selectedValue = s.homeRowSort.ifBlank { "yours" },
-                            onOptionSelected = { v -> picking = null; update { st -> st.copy(homeRowSort = v) } },
-                            onDismiss = { picking = null }
-                        )
-                    }
-                    SubHeading(context.getString(R.string.iptv_settings_rows_on_your_tv_s_home_screen))
-                    SettingsActionRow(
-                        title = context.getString(R.string.iptv_settings_card_shape),
-                        subtitle = context.getString(R.string.iptv_settings_match_your_launcher_s_row_wide_for_google),
-                        value = when (s.launcherCardShape) { "TALL" -> context.getString(R.string.iptv_settings_tall); "SQUARE" -> context.getString(R.string.iptv_settings_square); else -> context.getString(R.string.iptv_settings_wide) },
-                        onClick = { picking = "launcher_shape" }
-                    )
-                    SubHeading(context.getString(R.string.iptv_settings_row_inside_nuvio_s_home_page))
-                    SettingsToggleRow(
-                        context.getString(R.string.iptv_settings_live_tv_row_on_the_home_screen),
-                        context.getString(R.string.iptv_settings_for_this_profile_tucked_above_your_top_row),
-                        homeRowOn,
-                        {
-                            update { st ->
-                                st.copy(
-                                    homeRowHiddenProfiles = if (homeProfileId in st.homeRowHiddenProfiles) st.homeRowHiddenProfiles - homeProfileId
-                                    else st.homeRowHiddenProfiles + homeProfileId
-                                )
-                            }
-                        }
-                    )
-                    if (homeRowOn) {
-                        SettingsActionRow(
-                            title = context.getString(R.string.iptv_settings_channels_in_the_row),
-                            subtitle = context.getString(R.string.iptv_settings_which_channels_appear_favorites_recently_watched_or_one),
-                            value = when (s.homeRowSource) {
-                                "favorites", "" -> context.getString(R.string.iptv_settings_favorites)
-                                "recent" -> context.getString(R.string.iptv_settings_recently_watched)
-                                else -> user.customGroups.firstOrNull { it.id == s.homeRowSource }?.name ?: context.getString(R.string.iptv_settings_favorites)
-                            },
-                            onClick = { dialog = LiveDialog.HomeRowSource }
-                        )
-                        SettingsActionRow(
-                            title = context.getString(R.string.iptv_settings_row_title),
-                            subtitle = context.getString(R.string.iptv_settings_the_name_shown_above_the_row),
-                            value = s.homeRowTitle.ifBlank { context.getString(R.string.iptv_settings_live_tv) },
-                            onClick = { dialog = LiveDialog.HomeRowTitle }
-                        )
-                        SettingsActionRow(
-                            title = context.getString(R.string.iptv_settings_row_order),
-                            subtitle = context.getString(R.string.iptv_settings_your_order_channel_number_or_the_shows_ending),
-                            value = when (s.homeRowSort) { "number" -> context.getString(R.string.iptv_settings_channel_number); "ending" -> context.getString(R.string.iptv_settings_ending_soonest); else -> context.getString(R.string.iptv_settings_your_order) },
-                            onClick = { picking = "row_order" }
-                        )
-                        SettingsToggleRow(
-                            context.getString(R.string.iptv_settings_hide_channels_with_no_listings),
-                            context.getString(R.string.iptv_settings_leaves_out_channels_showing_only_programming_or_no),
-                            s.homeRowHidePlaceholders,
-                            { update { it.copy(homeRowHidePlaceholders = !it.homeRowHidePlaceholders) } }
-                        )
-                        SettingsToggleRow(
-                            context.getString(R.string.iptv_settings_ok_opens_the_guide),
-                            context.getString(R.string.iptv_settings_off_ok_plays_the_channel_full_screen_on),
-                            s.homeRowOpensGuide,
-                            { update { it.copy(homeRowOpensGuide = !it.homeRowOpensGuide) } }
-                        )
-                        SettingsToggleRow(
-                            context.getString(R.string.iptv_settings_show_what_s_next),
-                            context.getString(R.string.iptv_settings_a_next_9_00_the_news_line_on),
-                            s.homeRowShowNext,
-                            { update { it.copy(homeRowShowNext = !it.homeRowShowNext) } }
-                        )
-                        SettingsToggleRow(
-                            context.getString(R.string.iptv_settings_compact_cards),
-                            context.getString(R.string.iptv_settings_just_the_logo_and_the_show_name),
-                            s.homeRowCompact,
-                            { update { it.copy(homeRowCompact = !it.homeRowCompact) } }
-                        )
-                    }
-                }
-            }
-
-            // ------------------------------------------------------------ Search & Streams
-            if (show(LiveTvPage.INTEGRATION)) item(key = "search_streams") {
-                var pickingStreamsPosition by remember { mutableStateOf(false) }
-                LiveSection(
-                    title = context.getString(R.string.iptv_settings_search_streams),
-                    summary = context.getString(R.string.iptv_settings_search_order_on_demand_in_streams),
-                    icon = Icons.Default.Search,
-                    open = "search_streams" in open,
-                    onToggle = { toggle("search_streams") }
-                ) {
-                    SubHeading(context.getString(R.string.iptv_settings_search_results_order))
-                    SearchOrderList(
-                        order = com.nuvio.tv.livetv.ui.parseSearchOrder(s.searchOrder),
-                        onChange = { newOrder -> update { it.copy(searchOrder = newOrder.joinToString(",")) } }
-                    )
-                    SettingsToggleRow(
-                        context.getString(R.string.iptv_settings_preview_channels_behind_search),
-                        context.getString(R.string.iptv_settings_ok_on_a_channel_plays_it_behind_the),
-                        s.searchPreview,
-                        { update { it.copy(searchPreview = !it.searchPreview) } }
-                    )
-                    // Search from Home and the side menu always shows everything; these set what
-                    // search shows when it's opened from the guide or from On Demand.
-                    SubHeading(context.getString(R.string.iptv_settings_search_from_the_guide_shows))
-                    SettingsToggleRow(
-                        context.getString(R.string.iptv_settings_live_tv),
-                        context.getString(R.string.iptv_settings_channels_and_shows_in_the_guide),
-                        s.guideSearchLive,
-                        { update { it.copy(guideSearchLive = !it.guideSearchLive) } }
-                    )
-                    SettingsToggleRow(
-                        context.getString(R.string.iptv_settings_movies_series_2),
-                        context.getString(R.string.iptv_settings_titles_from_your_nuvio_addons),
-                        s.guideSearchCatalog,
-                        { update { it.copy(guideSearchCatalog = !it.guideSearchCatalog) } }
-                    )
-                    SettingsToggleRow(
-                        context.getString(R.string.iptv_settings_on_demand),
-                        context.getString(R.string.iptv_settings_your_provider_s_own_movies_and_series),
-                        s.guideSearchOnDemand,
-                        { update { it.copy(guideSearchOnDemand = !it.guideSearchOnDemand) } }
-                    )
-                    SubHeading(context.getString(R.string.iptv_settings_search_from_on_demand_shows))
-                    SettingsToggleRow(
-                        context.getString(R.string.iptv_settings_live_tv),
-                        context.getString(R.string.iptv_settings_channels_and_shows_in_the_guide),
-                        s.onDemandSearchLive,
-                        { update { it.copy(onDemandSearchLive = !it.onDemandSearchLive) } }
-                    )
-                    SettingsToggleRow(
-                        context.getString(R.string.iptv_settings_movies_series_2),
-                        context.getString(R.string.iptv_settings_titles_from_your_nuvio_addons),
-                        s.onDemandSearchCatalog,
-                        { update { it.copy(onDemandSearchCatalog = !it.onDemandSearchCatalog) } }
-                    )
-                    SettingsToggleRow(
-                        context.getString(R.string.iptv_settings_on_demand),
-                        context.getString(R.string.iptv_settings_your_provider_s_own_movies_and_series),
-                        s.onDemandSearchOnDemand,
-                        { update { it.copy(onDemandSearchOnDemand = !it.onDemandSearchOnDemand) } }
-                    )
-                    SubHeading(context.getString(R.string.iptv_settings_streams_list))
-                    SettingsToggleRow(
-                        context.getString(R.string.iptv_settings_on_demand_in_streams),
-                        context.getString(R.string.iptv_settings_your_provider_s_copy_offered_with_your_addon),
-                        s.onDemandInStreams,
-                        { update { it.copy(onDemandInStreams = !it.onDemandInStreams) } }
-                    )
-                    SettingsActionRow(
-                        title = context.getString(R.string.iptv_settings_on_demand_tab_position),
-                        subtitle = context.getString(R.string.iptv_settings_where_its_tab_goes_in_the_stream_list),
-                        value = streamsPositionLabel(context, s.onDemandStreamsPosition),
-                        onClick = { pickingStreamsPosition = true }
-                    )
-                    SettingsToggleRow(
-                        context.getString(R.string.iptv_settings_let_auto_play_pick_on_demand),
-                        context.getString(R.string.iptv_settings_only_when_its_tab_is_first_and_auto),
-                        s.onDemandAutoPlay,
-                        { update { it.copy(onDemandAutoPlay = !it.onDemandAutoPlay) } }
-                    )
-                    if (pickingStreamsPosition) SettingsSingleChoiceDialog(
-                        title = context.getString(R.string.iptv_settings_on_demand_tab_position_2),
-                        options = listOf("FIRST", "AFTER_FIRST", "LAST").map { SettingsPickerOption(it, streamsPositionLabel(context, it)) },
-                        selectedValue = s.onDemandStreamsPosition,
-                        onOptionSelected = { v -> update { it.copy(onDemandStreamsPosition = v) }; pickingStreamsPosition = false },
-                        onDismiss = { pickingStreamsPosition = false }
-                    )
                 }
             }
 
@@ -2110,11 +1744,6 @@ internal fun LiveTvSettingsContent(
                     if (developerToolsOn) {
                         SubHeading(context.getString(R.string.iptv_settings_developer_tools))
                         SettingsActionRow(
-                            context.getString(R.string.iptv_settings_test_poster_lookup),
-                            context.getString(R.string.iptv_settings_what_your_addons_return_for_a_title),
-                            onClick = { dialog = LiveDialog.PosterTest }
-                        )
-                        SettingsActionRow(
                             context.getString(R.string.iptv_settings_remote_button_tester),
                             context.getString(R.string.iptv_settings_shows_every_button_the_remote_sends),
                             onClick = { dialog = LiveDialog.ButtonTester }
@@ -2125,10 +1754,6 @@ internal fun LiveTvSettingsContent(
         }
         } // LocalLiveFlat
         } // key(page)
-    }
-
-    drive.signIn?.let { prompt ->
-        DriveSignInDialog(prompt = prompt, onCancel = { viewModel.driveSync.cancelSignIn() })
     }
 
     // ---------------------------------------------------------------- dialogs
@@ -2174,7 +1799,6 @@ internal fun LiveTvSettingsContent(
             }
         )
         LiveDialog.AddFromPhone -> AddFromPhoneDialog(viewModel = viewModel, onDismiss = close)
-        LiveDialog.AddFromAddon -> AddFromAddonDialog(viewModel = viewModel, playlists = playlists, onDismiss = close)
         LiveDialog.AddEpg -> SourceFormDialog(
             title = context.getString(R.string.iptv_settings_add_epg_source_2),
             fields = listOf(
@@ -2395,52 +2019,8 @@ internal fun LiveTvSettingsContent(
                 else pinWrong = true
             }
         )
-        LiveDialog.HomeRowSource -> SettingsSingleChoiceDialog(
-            title = context.getString(R.string.iptv_settings_channels_in_the_row_2),
-            options = buildList {
-                add(SettingsPickerOption("favorites", context.getString(R.string.iptv_settings_favorites)))
-                add(SettingsPickerOption("recent", context.getString(R.string.iptv_settings_recently_watched)))
-                user.customGroups.forEach { add(SettingsPickerOption(it.id, it.name)) }
-            },
-            selectedValue = s.homeRowSource.ifBlank { "favorites" },
-            onOptionSelected = { v -> update { it.copy(homeRowSource = v) }; close() },
-            onDismiss = close
-        )
-        LiveDialog.HomeRowTitle -> TextInputDialog(
-            title = context.getString(R.string.iptv_settings_home_row_title),
-            initial = s.homeRowTitle,
-            hint = context.getString(R.string.iptv_settings_live_tv),
-            confirmLabel = context.getString(R.string.action_save),
-            onDismiss = close,
-            onConfirm = { t -> update { it.copy(homeRowTitle = t.trim()) }; close() }
-        )
         LiveDialog.ButtonTester -> com.nuvio.tv.livetv.ui.RemoteButtonTester(onClose = close)
         LiveDialog.LoadReport -> com.nuvio.tv.livetv.ui.LoadReportDialog(onDismiss = close)
-        LiveDialog.PosterTest -> {
-            val result by viewModel.posterTest.collectAsStateWithLifecycle()
-            if (result == null) {
-                TextInputDialog(
-                    title = context.getString(R.string.iptv_settings_test_poster_lookup_2),
-                    initial = "",
-                    hint = context.getString(R.string.iptv_settings_e_g_family_guy),
-                    confirmLabel = context.getString(R.string.iptv_settings_test),
-                    onDismiss = close,
-                    onConfirm = { viewModel.testPoster(it) }
-                )
-            } else {
-                NuvioDialog(onDismiss = { viewModel.posterTest.value = null; close() }, title = context.getString(R.string.iptv_settings_poster_lookup), width = 720.dp) {
-                    Text(
-                        text = result.orEmpty(),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = NuvioTheme.colors.TextSecondary,
-                        modifier = Modifier.heightIn(max = 320.dp).verticalScroll(androidx.compose.foundation.rememberScrollState())
-                    )
-                    SettingsDialogActionRow {
-                        SettingsDialogActionButton(text = context.getString(R.string.action_close), onClick = { viewModel.posterTest.value = null; close() }, primary = true)
-                    }
-                }
-            }
-        }
         LiveDialog.NameEditor -> TextInputDialog(
             title = context.getString(R.string.iptv_settings_prefixes_and_suffixes_to_remove),
             initial = s.nameRemovals,
@@ -2461,12 +2041,10 @@ internal fun LiveTvSettingsContent(
             title = context.getString(R.string.iptv_settings_open_the_app_on),
             // Live TV while it's in the menu; On Demand once something has been imported.
             options = buildList {
-                add(SettingsPickerOption("HOME", context.getString(R.string.nav_home)))
-                if (s.showInSidebar) add(SettingsPickerOption("LIVE_TV", context.getString(R.string.iptv_settings_live_tv)))
-                if (onDemandHas) add(SettingsPickerOption("ON_DEMAND", context.getString(R.string.iptv_settings_on_demand)))
+                add(SettingsPickerOption("LIVE_TV", context.getString(R.string.iptv_settings_live_tv)))
                 add(SettingsPickerOption("SPORTS", context.getString(R.string.iptv_settings_sports)))
             },
-            selectedValue = s.openOn,
+            selectedValue = if (s.openOn == "SPORTS") "SPORTS" else "LIVE_TV",
             onOptionSelected = { v -> update { it.copy(openOn = v) }; close() },
             onDismiss = close
         )
@@ -2485,23 +2063,6 @@ internal fun LiveTvSettingsContent(
             onConfirm = { d.action(); close() },
             confirmLabel = d.label
         )
-        LiveDialog.ConfirmRestore -> {
-            // When the saved copy was made, and on which TV: restoring an old copy puts back old
-            // playlists and logins (a provider's old address, an old password).
-            var loaded by remember { mutableStateOf(false) }
-            var info by remember { mutableStateOf<com.nuvio.tv.livetv.sync.LiveTvDriveSync.BackupInfo?>(null) }
-            LaunchedEffect(Unit) {
-                info = runCatching { viewModel.driveSync.backupInfo() }.getOrNull()
-                loaded = true
-            }
-            ConfirmDeleteDialog(
-                title = context.getString(R.string.iptv_settings_restore_from_google_drive),
-                message = restoreMessage(context, loaded, info, viewModel.driveSync.localChangedAt()),
-                onDismiss = close,
-                onConfirm = { viewModel.driveSync.restoreNow(); close() },
-                confirmLabel = context.getString(R.string.iptv_settings_restore)
-            )
-        }
         is LiveDialog.ConfirmDeletePlaylist -> ConfirmDeleteDialog(
             title = context.getString(R.string.iptv_settings_delete_1_s, d.source.name),
             message = context.getString(R.string.iptv_settings_its_1_s_channels_leave_the_guide_favorites, d.source.channelCount),
@@ -2538,33 +2099,6 @@ internal fun LiveTvSettingsContent(
             onUnhideAll = { viewModel.unhideAllGroups(); close() },
             onDismiss = close
         )
-        LiveDialog.BackupPhone -> BackupPhoneDialog(
-            viewModel = viewModel,
-            onBackup = { b -> dialog = LiveDialog.ConfirmRestoreBackup(b) },
-            onDismiss = close
-        )
-        LiveDialog.BackupsOnTv -> BackupsOnTvDialog(
-            viewModel = viewModel,
-            onPick = { b -> dialog = LiveDialog.ConfirmRestoreBackup(b) },
-            onDismiss = close
-        )
-        is LiveDialog.ConfirmRestoreBackup -> {
-            val b = d.backup
-            val whenText = if (b.createdAt > 0) DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, context.settingsLocale).format(Date(b.createdAt)) else ""
-            ConfirmDeleteDialog(
-                title = context.getString(R.string.iptv_backup_restore_confirm_title),
-                message = context.getString(R.string.iptv_backup_restore_confirm_message, whenText, b.device.ifBlank { "?" }),
-                confirmLabel = context.getString(R.string.iptv_backup_restore_confirm_button),
-                onConfirm = {
-                    close()
-                    backupMessage = context.getString(R.string.iptv_backup_restoring)
-                    viewModel.restoreBackup(b) { ok ->
-                        backupMessage = context.getString(if (ok) R.string.iptv_backup_restored else R.string.iptv_backup_restore_failed)
-                    }
-                },
-                onDismiss = close
-            )
-        }
         is LiveDialog.PlaylistProfiles -> {
             val src = playlists.firstOrNull { it.id == d.playlistId }
             if (src == null) LaunchedEffect(Unit) { close() } else PlaylistProfilesDialog(
@@ -2773,276 +2307,6 @@ private fun LoadingLine(message: String) {
         com.nuvio.tv.livetv.ui.LoadingSpinner()
         androidx.compose.foundation.layout.Spacer(Modifier.width(10.dp))
         Text(text = message, style = MaterialTheme.typography.bodySmall, color = NuvioTheme.colors.TextSecondary)
-    }
-}
-
-// ==================================================================== Google Drive sync
-
-/** Google Drive sign-in: a QR code and a code to type on the phone. */
-@Composable
-internal fun DriveSignInDialog(prompt: com.nuvio.tv.livetv.sync.SignInPrompt, onCancel: () -> Unit) {
-    val context = LocalContext.current
-    val cancelFocus = remember { FocusRequester() }
-    LaunchedEffect(Unit) {
-        delay(80)
-        runCatching { cancelFocus.requestFocus() }
-    }
-    // Same layout as Nuvio's other QR sign-ins (debrid, Simkl): instructions, QR code, then the code.
-    val qrBitmap = remember(prompt.qrUrl) {
-        runCatching { com.nuvio.tv.core.qr.QrCodeGenerator.generate(prompt.qrUrl, 420, margin = 1) }.getOrNull()
-    }
-    val shortUrl = prompt.url.removePrefix("https://").removePrefix("http://")
-    NuvioDialog(onDismiss = onCancel, title = context.getString(R.string.iptv_settings_connect_google_drive), width = 560.dp) {
-        Text(
-            text = context.getString(R.string.iptv_settings_scan_the_qr_code_with_your_phone_or, shortUrl),
-            style = MaterialTheme.typography.bodyMedium,
-            color = NuvioTheme.colors.TextSecondary,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-            modifier = Modifier.fillMaxWidth()
-        )
-        if (qrBitmap != null) {
-            androidx.compose.foundation.Image(
-                bitmap = qrBitmap.asImageBitmap(),
-                contentDescription = context.getString(R.string.iptv_settings_qr_code),
-                modifier = Modifier
-                    .align(Alignment.CenterHorizontally)
-                    .size(196.dp),
-                contentScale = androidx.compose.ui.layout.ContentScale.Fit
-            )
-        }
-        Text(
-            text = prompt.userCode,
-            style = MaterialTheme.typography.displaySmall,
-            color = NuvioTheme.colors.Secondary,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-            modifier = Modifier.fillMaxWidth()
-        )
-        Text(
-            text = shortUrl,
-            style = MaterialTheme.typography.titleMedium,
-            color = NuvioTheme.colors.TextPrimary,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-            modifier = Modifier.fillMaxWidth()
-        )
-        Text(
-            text = context.getString(R.string.iptv_settings_waiting_for_you_to_allow_access_this_screen),
-            style = MaterialTheme.typography.bodySmall,
-            color = NuvioTheme.colors.TextSecondary,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-            modifier = Modifier.fillMaxWidth()
-        )
-        SettingsDialogActionRow(horizontalAlignment = Alignment.CenterHorizontally) {
-            androidx.compose.foundation.layout.Box(Modifier.focusRequester(cancelFocus)) {
-                SettingsDialogActionButton(text = context.getString(R.string.action_cancel), onClick = onCancel)
-            }
-        }
-    }
-}
-
-// ==================================================================== dialogs
-
-/**
- * "Back up or restore with your phone": a QR code opens a page on the home network where the
- * phone saves this TV's backup file or sends one back. A file sent back is only restored after
- * Restore is chosen on the TV.
- */
-@Composable
-internal fun BackupPhoneDialog(
-    viewModel: LiveTvSettingsViewModel,
-    onBackup: (com.nuvio.tv.livetv.sync.LiveTvBackupFile.Backup) -> Unit,
-    onDismiss: () -> Unit
-) {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val closeFocus = remember { FocusRequester() }
-    var handle by remember { mutableStateOf<com.nuvio.tv.livetv.crash.BackupPhoneServer.Handle?>(null) }
-    var noNetwork by remember { mutableStateOf(false) }
-    val logoRes = com.nuvio.tv.livetv.branding.LiveTvBranding.iptvWordmark(NuvioTheme.currentTheme.brandWordmarkResource)
-    val accentArgb = NuvioTheme.colors.Secondary.toArgb()
-    val tvName = remember(context) {
-        runCatching { android.provider.Settings.Global.getString(context.contentResolver, "device_name") }
-            .getOrNull()?.takeIf { it.isNotBlank() } ?: android.os.Build.MODEL
-            ?: context.getString(R.string.iptv_settings_your_tv)
-    }
-    val phoneTexts = remember(context, tvName) { com.nuvio.tv.livetv.crash.BackupPhoneServer.Texts.from(context.resources, tvName) }
-    val logoBytes = remember(context, logoRes) {
-        runCatching { context.resources.openRawResource(logoRes).use { it.readBytes() } }.getOrNull()
-    }
-    val checkTv = remember(context) { context.getString(R.string.iptv_backup_phone_check_tv) }
-    val currentOnBackup by androidx.compose.runtime.rememberUpdatedState(onBackup)
-    androidx.compose.runtime.DisposableEffect(phoneTexts, logoBytes, accentArgb, viewModel) {
-        val main = android.os.Handler(android.os.Looper.getMainLooper())
-        val h = com.nuvio.tv.livetv.crash.BackupPhoneServer.start(
-            texts = phoneTexts,
-            accent = String.format(java.util.Locale.US, "#%06X", accentArgb and 0xFFFFFF),
-            logo = { logoBytes },
-            backup = { runCatching { kotlinx.coroutines.runBlocking { viewModel.backupFile() } }.getOrNull() },
-            onRestore = { b ->
-                main.post { currentOnBackup(b) }
-                checkTv
-            }
-        )
-        handle = h
-        noNetwork = h == null
-        onDispose { h?.stop() }
-    }
-    LaunchedEffect(Unit) {
-        delay(80)
-        runCatching { closeFocus.requestFocus() }
-    }
-    val qrBitmap = remember(handle?.url) {
-        handle?.url?.let { runCatching { com.nuvio.tv.core.qr.QrCodeGenerator.generate(it, 420, margin = 1) }.getOrNull() }
-    }
-    NuvioDialog(onDismiss = onDismiss, title = context.getString(R.string.iptv_backup_with_phone), width = 620.dp) {
-        if (noNetwork) {
-            Text(
-                text = context.getString(R.string.iptv_settings_connect_this_tv_to_your_home_wi_fi),
-                style = MaterialTheme.typography.bodyMedium,
-                color = NuvioTheme.colors.TextSecondary,
-                modifier = Modifier.fillMaxWidth()
-            )
-        } else {
-            androidx.compose.foundation.layout.Row(
-                horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.lg),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                qrBitmap?.let {
-                    androidx.compose.foundation.Image(
-                        bitmap = it.asImageBitmap(),
-                        contentDescription = context.getString(R.string.iptv_settings_qr_code),
-                        modifier = Modifier.size(196.dp),
-                        contentScale = androidx.compose.ui.layout.ContentScale.Fit
-                    )
-                }
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.sm)
-                ) {
-                    Text(
-                        text = context.getString(R.string.iptv_backup_phone_steps),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = NuvioTheme.colors.TextSecondary
-                    )
-                    handle?.url?.let {
-                        Text(
-                            text = context.getString(R.string.iptv_settings_phone_address, it.removePrefix("http://")),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = NuvioTheme.colors.TextPrimary
-                        )
-                    }
-                }
-            }
-            Text(
-                text = context.getString(R.string.iptv_backup_private_note),
-                style = MaterialTheme.typography.bodySmall,
-                color = NuvioTheme.colors.TextSecondary,
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
-        SettingsDialogActionRow(horizontalAlignment = Alignment.CenterHorizontally) {
-            androidx.compose.foundation.layout.Box(Modifier.focusRequester(closeFocus)) {
-                SettingsDialogActionButton(text = context.getString(R.string.action_close), onClick = onDismiss)
-            }
-        }
-    }
-}
-
-/** The backups saved on this TV (Downloads › Nuvio + IPTV), newest first: pick one to restore. */
-@Composable
-internal fun BackupsOnTvDialog(
-    viewModel: LiveTvSettingsViewModel,
-    onPick: (com.nuvio.tv.livetv.sync.LiveTvBackupFile.Backup) -> Unit,
-    onDismiss: () -> Unit
-) {
-    val context = LocalContext.current
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
-    val first = remember { FocusRequester() }
-    var saved by remember { mutableStateOf<List<com.nuvio.tv.livetv.sync.LiveTvBackupFile.Saved>?>(null) }
-    var problem by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(Unit) {
-        saved = viewModel.tvBackups()
-        delay(80)
-        runCatching { first.requestFocus() }
-    }
-    NuvioDialog(
-        onDismiss = onDismiss,
-        title = context.getString(R.string.iptv_backup_restore_on_tv),
-        subtitle = context.getString(R.string.iptv_backup_restore_on_tv_description),
-        width = 620.dp
-    ) {
-        val list = saved
-        if (list != null && list.isEmpty()) {
-            Text(
-                text = context.getString(R.string.iptv_backup_none_on_tv),
-                style = MaterialTheme.typography.bodyMedium,
-                color = NuvioTheme.colors.TextSecondary,
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
-        if (!list.isNullOrEmpty()) {
-            LazyColumn(
-                modifier = Modifier.heightIn(max = 360.dp),
-                verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.xxs)
-            ) {
-                itemsIndexed(list, key = { _, s -> s.ref }) { i, s ->
-                    SettingsActionRow(
-                        title = s.name,
-                        subtitle = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, context.settingsLocale).format(Date(s.modifiedMs)),
-                        onClick = {
-                            scope.launch {
-                                val b = viewModel.readTvBackup(s)
-                                if (b != null) onPick(b) else problem = context.getString(R.string.iptv_backup_not_a_backup)
-                            }
-                        },
-                        modifier = if (i == 0) Modifier.focusRequester(first) else Modifier
-                    )
-                }
-            }
-        }
-        problem?.let { Text(text = it, style = MaterialTheme.typography.bodySmall, color = NuvioTheme.colors.TextSecondary) }
-        SettingsDialogActionRow {
-            androidx.compose.foundation.layout.Box(if (list.isNullOrEmpty()) Modifier.focusRequester(first) else Modifier) {
-                SettingsDialogActionButton(text = context.getString(R.string.action_close), onClick = onDismiss)
-            }
-        }
-    }
-}
-
-/** Settings › Add channels from an add-on: the channel lists your installed add-ons offer, one to pick. */
-@Composable
-private fun AddFromAddonDialog(viewModel: LiveTvSettingsViewModel, playlists: List<PlaylistSource>, onDismiss: () -> Unit) {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    // The channel lists your installed add-ons offer (null while they're looked at).
-    var lists by remember { mutableStateOf<List<com.nuvio.tv.livetv.data.AddonChannels.ListChoice>?>(null) }
-    LaunchedEffect(Unit) { lists = viewModel.addonChannelLists() }
-    val found = lists
-    when {
-        found == null -> ActionListDialog(
-            title = context.getString(R.string.iptv_addon_pick_title),
-            subtitle = context.getString(R.string.iptv_addon_pick_loading),
-            actions = listOf(context.getString(R.string.action_close) to onDismiss),
-            onDismiss = onDismiss
-        )
-        found.isEmpty() -> ActionListDialog(
-            title = context.getString(R.string.iptv_addon_pick_title),
-            subtitle = context.getString(R.string.iptv_addon_pick_empty),
-            actions = listOf(context.getString(R.string.action_close) to onDismiss),
-            onDismiss = onDismiss
-        )
-        else -> ActionListDialog(
-            title = context.getString(R.string.iptv_addon_pick_title),
-            subtitle = context.getString(R.string.iptv_addon_pick_hint),
-            actions = found.map { choice ->
-                val added = playlists.any {
-                    it.isAddon && it.url == choice.addon.baseUrl && it.addonType == choice.catalog.apiType && it.addonCatalog == choice.catalog.id
-                }
-                val label = choice.listName + "  ·  " + choice.addonName + if (added) "  ·  " + context.getString(R.string.iptv_addon_pick_added) else ""
-                label to {
-                    if (!added) viewModel.addAddonList(choice)
-                    onDismiss()
-                }
-            },
-            onDismiss = onDismiss
-        )
     }
 }
 
@@ -3562,34 +2826,6 @@ internal fun ConfirmDeleteDialog(
     }
 }
 
-/** The restore prompt's text: what's replaced, when the saved copy was made and where, and a warning when it's old. */
-internal fun restoreMessage(context: Context, loaded: Boolean, info: com.nuvio.tv.livetv.sync.LiveTvDriveSync.BackupInfo?, localChangedAt: Long): String {
-    val base = context.getString(R.string.iptv_settings_this_tv_s_live_tv_setup_playlists_guides)
-    if (!loaded) return context.getString(R.string.iptv_settings_1_s_checking_when_it_was_saved, base)
-    if (info == null || info.savedAtMs <= 0L) return base
-    val now = System.currentTimeMillis()
-    val days = ((now - info.savedAtMs) / (24 * 60 * 60_000L)).toInt()
-    val ago = when {
-        now - info.savedAtMs < 60 * 60_000L -> context.getString(R.string.iptv_settings_less_than_an_hour_ago)
-        days < 1 -> context.getString(R.string.iptv_settings_today)
-        days == 1 -> context.getString(R.string.iptv_settings_yesterday)
-        days < 14 -> context.resources.getQuantityString(R.plurals.iptv_settings_days_ago, days, days)
-        days < 60 -> context.resources.getQuantityString(R.plurals.iptv_settings_weeks_ago, days / 7, days / 7)
-        else -> context.resources.getQuantityString(R.plurals.iptv_settings_months_ago, days / 30, days / 30)
-    }
-    val stamp = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, context.settingsLocale).format(java.util.Date(info.savedAtMs))
-    val where = if (info.fromThisTv) context.getString(R.string.iptv_settings_this_tv) else info.device
-    val saved = context.getString(R.string.iptv_settings_saved_1_s_on_2_s_3_s, stamp, where, ago)
-    val warning = when {
-        localChangedAt > info.savedAtMs + 60_000L ->
-            context.getString(R.string.iptv_settings_this_tv_has_changes_made_after_that_copy)
-        days >= 7 ->
-            context.getString(R.string.iptv_settings_that_copy_is_1_s_if_your_playlists, ago)
-        else -> null
-    }
-    return listOfNotNull(base, saved, warning).joinToString("\n\n")
-}
-
 @Composable
 private fun UnhideDialog(
     title: String,
@@ -3718,59 +2954,6 @@ private fun SubHeading(text: String) {
     )
 }
 
-private fun streamsPositionLabel(context: Context, v: String): String = when (v) {
-    "FIRST" -> context.getString(R.string.iptv_settings_first)
-    "AFTER_FIRST" -> context.getString(R.string.iptv_settings_after_the_first_addon)
-    else -> context.getString(R.string.iptv_settings_last)
-}
-
-private fun searchSectionLabel(context: Context, kind: String): String = when (kind) {
-    "live" -> context.getString(R.string.iptv_settings_live_tv_channels)
-    "ondemand" -> context.getString(R.string.iptv_settings_on_demand_your_provider)
-    else -> context.getString(R.string.iptv_settings_nuvio_catalogs_addons)
-}
-
-/**
- * The search sections in order. OK picks one up (it's marked), Up and Down move it, OK again
- * puts it down: the same way Reorder groups works in the guide.
- */
-@Composable
-private fun SearchOrderList(order: List<String>, onChange: (List<String>) -> Unit) {
-    val context = LocalContext.current
-    var moving by remember { mutableStateOf<String?>(null) }
-    val requesters = remember { order.associateWith { FocusRequester() } }
-    order.forEachIndexed { i, kind -> androidx.compose.runtime.key(kind) {
-        val isMoving = moving == kind
-        SettingsActionRow(
-            title = "${i + 1}   ${searchSectionLabel(context, kind)}",
-            subtitle = if (isMoving) context.getString(R.string.iptv_settings_up_down_to_move_it_ok_to_put) else null,
-            value = if (isMoving) context.getString(R.string.iptv_settings_moving) else null,
-            onClick = { moving = if (isMoving) null else kind },
-            modifier = Modifier
-                .focusRequester(requesters.getValue(kind))
-                .onPreviewKeyEvent { e ->
-                    if (!isMoving || e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                    val step = when (e.key) {
-                        Key.DirectionUp -> -1
-                        Key.DirectionDown -> 1
-                        else -> return@onPreviewKeyEvent false
-                    }
-                    val to = i + step
-                    if (to in order.indices) {
-                        onChange(order.toMutableList().apply { add(to, removeAt(i)) })
-                    }
-                    true // stays on the row being moved
-                }
-        )
-    } }
-    // The moved row keeps the highlight in its new place.
-    LaunchedEffect(order, moving) {
-        moving?.let { runCatching { requesters.getValue(it).requestFocus() } }
-    }
-}
-
-
-
 /** Translate display labels without changing stored theme or sync identifiers. */
 private fun guideBackdropLabel(context: Context, id: String): String = context.getString(
     when (com.nuvio.tv.livetv.ui.GuideBackdrops.normalize(id)) {
@@ -3784,20 +2967,6 @@ private fun guideBackdropLabel(context: Context, id: String): String = context.g
         else -> R.string.iptv_settings_backdrop_match_theme
     }
 )
-
-internal fun syncPartLabels(context: Context, part: com.nuvio.tv.livetv.sync.SyncPart): Pair<String, String> {
-    val (title, description) = when (part) {
-        com.nuvio.tv.livetv.sync.SyncPart.LOGINS -> R.string.iptv_settings_sync_logins to R.string.iptv_settings_sync_logins_description
-        com.nuvio.tv.livetv.sync.SyncPart.VPN -> R.string.iptv_settings_sync_vpn to R.string.iptv_settings_sync_vpn_description
-        com.nuvio.tv.livetv.sync.SyncPart.FAVORITES -> R.string.iptv_settings_sync_favorites to R.string.iptv_settings_sync_favorites_description
-        com.nuvio.tv.livetv.sync.SyncPart.HOME_ROWS -> R.string.iptv_settings_sync_home_rows to R.string.iptv_settings_sync_home_rows_description
-        com.nuvio.tv.livetv.sync.SyncPart.SPORTS -> R.string.iptv_settings_sports to R.string.iptv_settings_sync_sports_description
-        com.nuvio.tv.livetv.sync.SyncPart.CALENDAR -> R.string.iptv_settings_sync_calendar to R.string.iptv_settings_sync_calendar_description
-        com.nuvio.tv.livetv.sync.SyncPart.BEHAVIOR -> R.string.iptv_settings_sync_behavior to R.string.iptv_settings_sync_behavior_description
-        com.nuvio.tv.livetv.sync.SyncPart.LOOK -> R.string.iptv_settings_sync_look to R.string.iptv_settings_sync_look_description
-    }
-    return context.getString(title) to context.getString(description)
-}
 
 private fun expiryLabel(context: Context, account: com.nuvio.tv.livetv.model.PlaylistAccount): String? =
     account.expiryLabel(locale = context.settingsLocale) { days, expired ->

@@ -177,10 +177,6 @@ fun LiveTvGuideScreen(
     onOpenFullscreen: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenRecordings: () -> Unit = {},
-    onFindInNuvio: () -> Unit = {},
-    onOpenNuvioSearch: () -> Unit = onFindInNuvio,
-    /** Find & stream: the show's movie or series page in Nuvio (one clear match). */
-    onOpenNuvioTitle: (NuvioTitle) -> Unit = { onFindInNuvio() },
     onReturnToSports: () -> Unit = {},
     /** A recording played here from Recordings or the Calendar: Back goes back to that screen (its route). */
     onReturnTo: (String) -> Unit = {},
@@ -211,9 +207,6 @@ fun LiveTvGuideScreen(
         onOpenRecordings = onOpenRecordings,
         onOpenMultiview = onOpenMultiview,
         onOpenSportsMultiview = onOpenSportsMultiview,
-        onFindInNuvio = onFindInNuvio,
-        onOpenNuvioSearch = onOpenNuvioSearch,
-        onOpenNuvioTitle = onOpenNuvioTitle,
         onReturnToSports = onReturnToSports,
         onReturnTo = onReturnTo,
         onOpenSportsGame = onOpenSportsGame,
@@ -229,9 +222,6 @@ private fun LiveTvGuideScreenBody(
     onOpenRecordings: () -> Unit = {},
     onOpenMultiview: () -> Unit = {},
     onOpenSportsMultiview: (Int, String?) -> Unit = { _, _ -> onOpenMultiview() },
-    onFindInNuvio: () -> Unit = {},
-    onOpenNuvioSearch: () -> Unit = onFindInNuvio,
-    onOpenNuvioTitle: (NuvioTitle) -> Unit = { onFindInNuvio() },
     /** Full screen was opened from the Sports page: Back goes back there. */
     onReturnToSports: () -> Unit = {},
     onReturnTo: (String) -> Unit = {},
@@ -518,6 +508,8 @@ private fun LiveTvGuideScreenBody(
     var infoFromMenu by remember { mutableStateOf(false) }
     var menuOnInfo by remember { mutableStateOf(false) }
     var searchOpen by remember { mutableStateOf(false) }
+    // Search (the group list's Search, the Search key, the channel menu): the guide's own search box.
+    val onOpenNuvioSearch: () -> Unit = { searchOpen = true }
     // Shows search: the words searched for while its results are open, and kept while one of
     // them is open in Information (Back there goes back to the results).
     var showsQuery by remember { mutableStateOf<String?>(null) }
@@ -943,15 +935,6 @@ private fun LiveTvGuideScreenBody(
         }
     }
 
-    fun findInNuvio(program: EpgProgram, channel: LiveChannel?) {
-        // One clear match: its page in Nuvio. Otherwise search (for a series with a
-        // "Show - Episode" title, the show's name).
-        viewModel.findInNuvio(program, channel, onTitle = onOpenNuvioTitle) { title ->
-            LiveTvSearchBridge.request(title)
-            onFindInNuvio()
-        }
-    }
-
     val focusedChannel = channels.getOrNull(row)
     val focusedPrograms = rememberGuidePrograms(
         focusedChannel, (displayPrograms[focusedChannel?.key] ?: programs[focusedChannel?.key]).orEmpty(),
@@ -1249,7 +1232,6 @@ private fun LiveTvGuideScreenBody(
                 true
             }
             RemoteAction.SEARCH -> {
-                LiveTvSearchBridge.origin.value = LiveTvSearchBridge.GUIDE
                 onOpenNuvioSearch()
                 true
             }
@@ -1516,8 +1498,7 @@ private fun LiveTvGuideScreenBody(
                             pinGroup = g
                             pinWrong = false
                         } else if (g.id == ChannelGroup.SEARCH) {
-                            LiveTvSearchBridge.origin.value = LiveTvSearchBridge.GUIDE
-                            onOpenNuvioSearch()
+                                        onOpenNuvioSearch()
                         } else {
                             if (g.id != ui.selectedGroupId) {
                                 viewModel.selectGroup(g.id)
@@ -1884,7 +1865,7 @@ private fun LiveTvGuideScreenBody(
                                         focusedChannel?.let { menuOnInfo = false; menuTarget = MenuTarget(it, focusedBlock) }
                                         true
                                     }
-                                            event.key == Key.Search -> { LiveTvSearchBridge.origin.value = LiveTvSearchBridge.GUIDE; onOpenNuvioSearch(); true }
+                                            event.key == Key.Search -> { onOpenNuvioSearch(); true }
                                     code in android.view.KeyEvent.KEYCODE_0..android.view.KeyEvent.KEYCODE_9 -> {
                                         if (numberBuffer.length < 5) numberBuffer += (code - android.view.KeyEvent.KEYCODE_0).toString()
                                         true
@@ -2510,8 +2491,7 @@ private fun LiveTvGuideScreenBody(
                 focusProgramInfo = menuOnInfo,
                 streamProgram = if (target.block?.program?.channelNameSchedule != null) null
                     else target.block?.program ?: viewModel.currentProgram(target.channel.key),
-                onFindInNuvio = { p -> menuTarget = null; findInNuvio(p, target.channel) },
-                onSearch = { menuTarget = null; LiveTvSearchBridge.origin.value = LiveTvSearchBridge.GUIDE; onOpenNuvioSearch() },
+                onSearch = { menuTarget = null; onOpenNuvioSearch() },
                 onRefresh = { menuTarget = null; viewModel.refresh() },
                 onGuideDisplay = { menuTarget = null; guideGearOpen = true },
                 onSettings = { menuTarget = null; onOpenSettings() }
@@ -2547,7 +2527,6 @@ private fun LiveTvGuideScreenBody(
                     showsReopen?.let { showsQuery = it }
                     showsReopen = null
                 },
-                onFind = { p -> infoTarget = null; findInNuvio(p, target.channel) },
                 onWatch = { infoTarget = null; playChannel(target.channel) },
                 onCatchup = { p ->
                     infoTarget = null
@@ -2899,8 +2878,6 @@ private fun LiveTvGuideScreenBody(
             LiveTvPlayerScreen(
                 onBack = { leaveFullscreen(stop = false) },
                 onStop = { leaveFullscreen(stop = true) },
-                onFindInNuvio = { com.nuvio.tv.livetv.record.RecordingLaunch.clearReturn(); com.nuvio.tv.livetv.sports.SportsLaunch.clearReturn(); fullscreenComing = false; fullscreenShown = false; exitFullscreenTick++; onFindInNuvio() },
-                onOpenNuvioTitle = { t -> com.nuvio.tv.livetv.record.RecordingLaunch.clearReturn(); com.nuvio.tv.livetv.sports.SportsLaunch.clearReturn(); fullscreenComing = false; fullscreenShown = false; exitFullscreenTick++; onOpenNuvioTitle(t) },
                 onOpenGuide = {
                     // The TV Guide tile: the guide itself, never back to Sports or Recordings.
                     com.nuvio.tv.livetv.record.RecordingLaunch.clearReturn()
@@ -4224,7 +4201,6 @@ private fun ChannelContextMenu(
     /** Back from Program info: open with Program info highlighted. */
     focusProgramInfo: Boolean = false,
     streamProgram: EpgProgram?,
-    onFindInNuvio: (EpgProgram) -> Unit,
     reminderSet: Boolean = false,
     onRemind: (EpgProgram) -> Unit = {},
     /** "Record" / "Cancel recording" / "Stop recording" / "Save to Recordings", or null. */
@@ -4253,7 +4229,7 @@ private fun ChannelContextMenu(
     val generated = program?.channelNameSchedule != null
     val canCatchup = program != null && program.stopMs <= now && CatchupUrlBuilder.isAvailable(ch, program, now)
     // The Calendar's bell: follow this show, or put this movie's airing on the Calendar.
-    val bell = if (generated) null else com.nuvio.tv.livetv.calendar.rememberLiveBell(program ?: streamProgram, ch)
+    val bell = if (generated) null else NoLiveBell
     LiveDialog(onDismiss = onDismiss, width = 460.dp) {
         LiveText("${ch.number}  $channelName", size = 20.sp, weight = FontWeight.Bold)
         LiveText(ch.group, color = NuvioTheme.colors.TextSecondary, size = 13.sp)
@@ -4278,9 +4254,6 @@ private fun ChannelContextMenu(
                 item { MenuHeader("This show") }
                 if (program != null) item { MenuItem("Program info", Modifier.focusRequester(infoItem), onClick = onProgramInfo) }
                 if (bell != null) item { MenuItem(bell.label, onClick = { bell.toggle(); onDismiss() }) }
-                if (streamProgram != null) {
-                    item { MenuItem("Find & stream \"${titleMarks(streamProgram.titleForGuide(englishEvent)).title}\" in Nuvio", onClick = { onFindInNuvio(streamProgram) }) }
-                }
                 // Upcoming show: Remind me (or Cancel reminder), right in the long-press menu.
                 if (!generated && program != null && program.startMs > now) item {
                     MenuItem(if (reminderSet) "Cancel reminder" else "Remind me", onClick = { onRemind(program) })
@@ -4992,7 +4965,6 @@ private fun ProgramInfoDialog(
     use24h: Boolean,
     showEpisode: Boolean = true,
     onDismiss: () -> Unit,
-    onFind: (EpgProgram) -> Unit,
     onWatch: () -> Unit,
     onCatchup: (EpgProgram) -> Unit,
     reminderSet: Boolean = false,
@@ -5006,7 +4978,7 @@ private fun ProgramInfoDialog(
     val block = target.block
     val schedule = block?.program?.channelNameSchedule
     val p = if (schedule == null) rememberShowDetails(target.channel.key, block?.program) else block?.program
-    val infoBell = if (schedule == null) com.nuvio.tv.livetv.calendar.rememberLiveBell(p, target.channel) else null
+    val infoBell = if (schedule == null) NoLiveBell else null
     val scroll = androidx.compose.foundation.rememberScrollState()
     val scope = rememberCoroutineScope()
     val stepPx = with(androidx.compose.ui.platform.LocalDensity.current) { (16.sp * 1.3f).toPx() } * 3
@@ -5034,20 +5006,11 @@ private fun ProgramInfoDialog(
             val live = schedule == null && block != null && now >= block.startMs && now < block.stopMs
             val archive = p != null && p.stopMs <= now && CatchupUrlBuilder.isAvailable(target.channel, p, now)
             val upcoming = schedule == null && p != null && block != null && block.startMs > now
-            // For a show that hasn't started, streaming it through Nuvio is the main action.
-            if (upcoming) {
-                LiveFocusRow(modifier = Modifier.focusRequester(first), onClick = { onFind(p!!) }) { f ->
-                    LiveText("Find & stream in Nuvio", color = focusedTextColor(f))
-                }
-            }
             when {
                 live -> LiveFocusRow(modifier = Modifier.focusRequester(first), onClick = onWatch) { f -> LiveText("Watch", color = focusedTextColor(f)) }
                 archive -> LiveFocusRow(modifier = Modifier.focusRequester(first), onClick = { onCatchup(p!!) }) { f -> LiveText("Play from archive", color = focusedTextColor(f)) }
-                upcoming -> LiveFocusRow(onClick = onWatch) { f -> LiveText("Watch channel now", color = focusedTextColor(f)) }
+                upcoming -> LiveFocusRow(modifier = Modifier.focusRequester(first), onClick = onWatch) { f -> LiveText("Watch channel now", color = focusedTextColor(f)) }
                 else -> LiveFocusRow(modifier = Modifier.focusRequester(first), onClick = onWatch) { f -> LiveText("Watch channel now", color = focusedTextColor(f)) }
-            }
-            if (schedule == null && p != null && !upcoming) {
-                LiveFocusRow(onClick = { onFind(p) }) { f -> LiveText("Find & stream in Nuvio", color = focusedTextColor(f)) }
             }
             // On now, on a catch-up channel: start it over.
             if (schedule == null && p != null && now >= p.startMs && now < p.stopMs && canRestart) {

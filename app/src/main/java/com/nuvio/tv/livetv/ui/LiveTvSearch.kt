@@ -655,7 +655,7 @@ private fun ChannelQuickMenu(channel: LiveChannel, viewModel: LiveTvViewModel, p
         else -> {
             val isFavorite = channel.key in viewModel.userState.value.favorites
             // The Calendar's bell for the show in this result (follow the show / put the movie on the Calendar).
-            val bell = com.nuvio.tv.livetv.calendar.rememberLiveBell(program, channel)
+            val bell = NoLiveBell
             LiveDialog(onDismiss = onDismiss, width = 440.dp) {
                 LiveText("${channel.number}  ${channel.name}", size = 20.sp, weight = FontWeight.Bold)
                 LiveText(channel.group, color = NuvioTheme.colors.TextSecondary, size = 13.sp)

@@ -5,8 +5,6 @@ import android.net.ConnectivityManager
 import android.net.LinkProperties
 import android.net.Network
 import com.nuvio.tv.core.profile.ProfileManager
-import com.nuvio.tv.domain.model.enabledAddons
-import com.nuvio.tv.domain.repository.AddonRepository
 import com.nuvio.tv.livetv.ui.LiveTvFullscreen
 import com.nuvio.tv.livetv.data.BackgroundWork
 import com.nuvio.tv.livetv.data.ForkDns
@@ -56,7 +54,6 @@ class SportsProbeHost @Inject constructor(
     private val recorder: LiveTvRecorder,
     private val preferences: LiveTvPreferences,
     private val channels: LiveTvChannelStore,
-    private val addons: AddonRepository,
     private val profiles: ProfileManager,
     private val repository: SportsRepository,
     private val probeHistory: SportsProbeHistory,
@@ -104,9 +101,8 @@ class SportsProbeHost @Inject constructor(
         live = preferences.settings.stateIn(owner, SharingStarted.Eagerly, null)
         sources = preferences.playlists.stateIn(owner, SharingStarted.Eagerly, null)
         accountChecks = SportsProbeAccounts(owner, liveRepository::readPlaylistConnectionUsage) { queue.refresh() }
-        enabledAddons = addons.getInstalledAddons().map { list ->
-            list.enabledAddons().mapTo(HashSet()) { "addon:${Integer.toHexString(it.baseUrl.hashCode())}:" } as Set<String>
-        }.distinctUntilChanged().stateIn(owner, SharingStarted.Eagerly, null)
+        // MonPlayer has no add-ons.
+        enabledAddons = kotlinx.coroutines.flow.MutableStateFlow(emptySet())
         queue = SportsProbeQueue(owner, engine, { channel ->
             allowed(channel) && (guideSource == null || guideCandidates.asSequence().filter { allowed(it) }.take(2).count() == 2)
         }, ::busy, ::observed,

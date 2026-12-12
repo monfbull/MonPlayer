@@ -39,7 +39,6 @@ import com.nuvio.tv.livetv.record.SmbDiscovery
 import com.nuvio.tv.livetv.record.SmbFolder
 import com.nuvio.tv.livetv.record.SmbShare
 import com.nuvio.tv.ui.components.NuvioDialog
-import com.nuvio.tv.ui.screens.collection.NuvioTextField
 import com.nuvio.tv.ui.theme.NuvioTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay

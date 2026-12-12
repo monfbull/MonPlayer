@@ -19,7 +19,6 @@ import android.os.SystemClock
 import android.util.AtomicFile
 import android.util.Log
 import com.nuvio.tv.BuildConfig
-import com.nuvio.tv.core.player.MovieStartupTrace
 import java.io.File
 import java.lang.ref.WeakReference
 import kotlin.system.exitProcess
@@ -183,12 +182,6 @@ object CrashCatcher {
             }
         return (incidents + listOfNotNull(busy))
             .joinToString("\n\n────────\n\n").ifBlank { null }
-    }
-
-    private fun saveSlowStart(app: Context, snapshot: String) {
-        val description = "The UI answered at least ${MovieStartupTrace.SLOW_STARTUP_MS / 1000}s into player startup with no first picture reported. " +
-            "This sample is separate from any saved crash."
-        saveStartupIncident(app, SLOW_START_FILE, SLOW_START_HEADING, "$description\n$snapshot")
     }
 
     private fun saveStartupIncident(app: Context, name: String, heading: String, snapshot: String) {
@@ -465,8 +458,6 @@ object CrashCatcher {
             var nextLookAt = 0L
             var lastWriteAt = 0L
             val playbackSamples = PlaybackFreezeSamples()
-            var nextSlowCheck = 0L
-            var savedSlowSnapshot: String? = null
             while (true) {
                 try { Thread.sleep(500) } catch (_: InterruptedException) { return@Thread }
                 // This checker must never be what closes the app. When memory is completely full,
@@ -486,9 +477,6 @@ object CrashCatcher {
                             playbackSamples.recovered(responseAt - askedAt, samples)?.let {
                                 runCatching {
                                     saveStartupIncident(app, RECOVERED_FILE, RECOVERED_HEADING, it)
-                                    // This heartbeat already has a more informative record. A later
-                                    // startup milestone can still update the separate slow-start file.
-                                    savedSlowSnapshot = MovieStartupTrace.slowSnapshot()
                                 }
                             }
                         }
@@ -499,14 +487,6 @@ object CrashCatcher {
                     ownLines.clear(); samples.clear(); looks = 0; nextLookAt = 0L; lastWriteAt = 0L
                     askedAt = now
                     main.post { answeredAt.set(SystemClock.uptimeMillis()) }
-                    if (heartbeatAnswered && now >= nextSlowCheck) {
-                        nextSlowCheck = now + 1_000
-                        val snapshot = MovieStartupTrace.slowSnapshot()
-                        if (snapshot != null && snapshot != savedSlowSnapshot && !memoryNearlyFull()) {
-                            saveSlowStart(app, snapshot)
-                            savedSlowSnapshot = snapshot
-                        }
-                    }
                 } else if (now - askedAt > 1_500 && now >= nextLookAt && looks < 60) {
                     // Looks start after 1.5 s (well before Android or the user gives up).
                     nextLookAt = now + 500
@@ -517,7 +497,7 @@ object CrashCatcher {
                         .distinct()
                         .forEach { ownLines[it] = (ownLines[it] ?: 0) + 1 }
                     val tight = memoryNearlyFull()
-                    if (!tight) playbackSamples.observe(now - askedAt, stack, MovieStartupTrace.snapshot())
+                    if (!tight) playbackSamples.observe(now - askedAt, stack, null)
                     // A few full looks, spread out, for reading by hand (left out when memory is
                     // nearly full: they're the biggest part of the note).
                     if (!tight && (looks == 1 || looks == 5 || looks == 10 || looks == 20)) {
@@ -602,7 +582,6 @@ object CrashCatcher {
             appendLine("Thread: ${thread.name}")
             appendLine()
             appendLine("ROOT CAUSE: $root")
-            if (root !is OutOfMemoryError && !memoryNearlyFull()) MovieStartupTrace.snapshot()?.let { appendLine(it) }
             root.stackTrace.take(12).forEach { appendLine("    at $it") }
             appendLine()
             appendLine("FULL TRACE:")

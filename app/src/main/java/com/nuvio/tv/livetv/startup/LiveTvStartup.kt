@@ -14,13 +14,11 @@ import kotlinx.coroutines.launch
 @InstallIn(SingletonComponent::class)
 interface LiveTvStartupEntryPoint {
     fun liveTvPreferences(): LiveTvPreferences
-    fun onDemandRepository(): com.nuvio.tv.livetv.ondemand.OnDemandRepository
     fun liveTvRepository(): com.nuvio.tv.livetv.data.LiveTvRepository
     fun profileManager(): com.nuvio.tv.core.profile.ProfileManager
     fun epgDatabase(): com.nuvio.tv.livetv.data.EpgDatabase
     fun channelStore(): com.nuvio.tv.livetv.data.LiveTvChannelStore
     fun liveTvRecorder(): com.nuvio.tv.livetv.record.LiveTvRecorder
-    fun profileMatchMirror(): com.nuvio.tv.livetv.profile.ProfileMatchMirror
 }
 
 /**
@@ -37,8 +35,6 @@ object LiveTvPreload {
         val entry = dagger.hilt.android.EntryPointAccessors.fromApplication(
             context.applicationContext, LiveTvStartupEntryPoint::class.java
         )
-        // Matched profiles keep Nuvio's own settings the same (whether or not Live TV is used).
-        runCatching { entry.profileMatchMirror().start() }
         val prefs = entry.liveTvPreferences()
         // Where you'd got to in recordings follows you between TVs and phones (account sync).
         runCatching {
@@ -92,10 +88,7 @@ object StartPage {
     private const val PREFS = "livetv_start_page"
     private const val KEY = "route"
 
-    private val ROUTES = setOf(
-        Screen.LiveTv.route, Screen.OnDemand.route, Screen.Sports.route,
-        Screen.Calendar.route, Screen.Library.route, Screen.Search.route
-    )
+    private val ROUTES = setOf(Screen.LiveTv.route, Screen.Sports.route)
 
     // "Open the App On" is chosen per profile, so the copy is kept per profile too: the first
     // profile keeps the original name, the others use "route_p<id>".
@@ -109,19 +102,10 @@ object StartPage {
         prefs.getString(keyFor(profileId), null) ?: prefs.getString(KEY, null)
     }.getOrNull()?.takeIf { it in ROUTES }
 
-    /** The page for a setting ([LiveTvSettings.openOn]); null for Home. Live TV only while it's in the menu. */
-    fun routeFor(s: com.nuvio.tv.livetv.model.LiveTvSettings, sportsOn: Boolean = true): String? {
-        val off = com.nuvio.tv.livetv.calendar.SideMenuPages.hidden(s.sideMenuHidden)
-        // Only pages that are switched on (Settings → Menu & Features); otherwise Home.
-        return when (s.openOn) {
-            "LIVE_TV" -> Screen.LiveTv.route.takeIf { s.showInSidebar }
-            "ON_DEMAND" -> Screen.OnDemand.route.takeIf { s.onDemandEnabled && s.onDemandInSidebar }
-            "SPORTS" -> Screen.Sports.route.takeIf { sportsOn }
-            "CALENDAR" -> Screen.Calendar.route.takeIf { com.nuvio.tv.livetv.calendar.SideMenuPages.CALENDAR !in off }
-            "LIBRARY" -> Screen.Library.route.takeIf { com.nuvio.tv.livetv.calendar.SideMenuPages.LIBRARY !in off }
-            "SEARCH" -> Screen.Search.route.takeIf { com.nuvio.tv.livetv.calendar.SideMenuPages.SEARCH !in off }
-            else -> null
-        }
+    /** The page for a setting ([LiveTvSettings.openOn]); null for the guide. */
+    fun routeFor(s: com.nuvio.tv.livetv.model.LiveTvSettings, sportsOn: Boolean = true): String? = when (s.openOn) {
+        "SPORTS" -> Screen.Sports.route.takeIf { sportsOn }
+        else -> null
     }
 
     fun save(context: Context, route: String?, profileId: Int = 1) {

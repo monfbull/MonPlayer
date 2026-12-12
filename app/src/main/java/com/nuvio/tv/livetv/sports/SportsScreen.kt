@@ -710,7 +710,8 @@ fun SportsScreen(
                     if (e.key != Key.DirectionLeft || e.type != KeyEventType.KeyDown || topBarFocused) {
                         return@onKeyEvent false
                     }
-                    hubFocusManager.moveFocus(FocusDirection.Left)
+                    // MonPlayer: nothing further left, on a fresh press (not while holding Left to page back): the menu.
+                    if (!hubFocusManager.moveFocus(FocusDirection.Left) && e.nativeKeyEvent.repeatCount == 0) openSidebar()
                     true
                 }
             ) { SportsHub(

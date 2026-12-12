@@ -757,7 +757,6 @@ internal fun SettingsToggleRow(
             if (enabled) onToggle()
         },
         modifier = modifier
-            .settingsSearchTarget(title, enabled)
             .fillMaxWidth()
             .focusProperties { canFocus = enabled }
             .semantics {
@@ -850,7 +849,6 @@ internal fun SettingsActionRow(
     Card(
         onClick = { if (enabled) onClick() },
         modifier = modifier
-            .settingsSearchTarget(title, enabled)
             .padding(top = NuvioTheme.spacing.xxs, bottom = NuvioTheme.spacing.xxs)
             .fillMaxWidth()
             .focusProperties { canFocus = enabled }

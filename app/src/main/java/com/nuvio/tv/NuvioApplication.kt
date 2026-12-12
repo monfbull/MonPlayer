@@ -1,18 +1,13 @@
 package com.nuvio.tv
 
 import android.app.ActivityManager
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.flow.collect
 import android.app.Application
 import android.content.Context
 import android.os.Build
-import android.os.StrictMode
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import coil3.network.NetworkFetcher
 import coil3.network.okhttp.asNetworkClient
-import com.nuvio.tv.core.image.CollectionCoverNetworkClient
-import com.nuvio.tv.core.image.CustomPosterFallbackInterceptor
 import com.nuvio.tv.core.image.PlaybackImageCache
 import com.nuvio.tv.core.image.HardwareBitmapSettingInterceptor
 import coil3.disk.DiskCache
@@ -26,126 +21,31 @@ import coil3.request.allowRgb565
 import coil3.bitmapFactoryMaxParallelism
 
 import okio.Path.Companion.toOkioPath
-import com.nuvio.tv.core.diagnostics.SentryInitializer
 import com.nuvio.tv.core.image.StaleWhileRevalidateCacheStrategy
-import com.nuvio.tv.core.runtime.PluginRuntimeHooks
-import com.nuvio.tv.core.sync.StartupSyncService
-import com.nuvio.tv.core.sync.androidtv.AndroidTvChannelSyncService
 import com.nuvio.tv.core.network.IPv4FirstDns
 import com.nuvio.tv.core.network.NoDelaySocketFactory
 import com.nuvio.tv.core.network.imageConnectivityChecker
-import com.nuvio.tv.core.player.LibassWorkerPolicy
 import com.nuvio.tv.data.local.ImagePerformancePreferences
-import com.nuvio.tv.data.local.SentrySettingsDataStore
-import com.nuvio.tv.data.mediaserver.ServerUserStateProjection
-import com.nuvio.tv.data.mediaserver.plex.PlexArtworkInterceptor
-import com.nuvio.tv.data.mediaserver.plex.PlexArtworkSigner
-import com.nuvio.tv.data.mediaserver.silo.SiloArtworkInterceptor
-import com.nuvio.tv.data.mediaserver.silo.SiloArtworkRefresher
-import com.nuvio.tv.data.simkl.SimklAnimeIdPreferenceHolder
 import com.nuvio.tv.ui.screens.settings.MemoryBudget
 import dagger.hilt.android.HiltAndroidApp
-import okhttp3.Cookie
-import okhttp3.CookieJar
-import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
-import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 
 @HiltAndroidApp
 class NuvioApplication : Application(), SingletonImageLoader.Factory {
 
-    @Inject lateinit var sharingAuth: com.nuvio.tv.core.auth.AuthManager
-    @Inject lateinit var startupSyncService: StartupSyncService
-    @Inject lateinit var androidTvChannelSyncService: AndroidTvChannelSyncService
-    @Inject lateinit var sentrySettingsDataStore: SentrySettingsDataStore
     @Inject lateinit var imagePerformancePreferences: ImagePerformancePreferences
-    @Inject lateinit var simklAnimeIdPreferenceHolder: SimklAnimeIdPreferenceHolder
-    @Inject lateinit var serverUserStateProjection: ServerUserStateProjection
-    @Inject lateinit var onDemandAdultGuard: com.nuvio.tv.livetv.ondemand.OnDemandAdultGuard
-    @Inject lateinit var plexArtworkSigner: PlexArtworkSigner
-    @Inject lateinit var siloArtworkRefresher: SiloArtworkRefresher
-
-    companion object {
-        /**
-         * Shared cookie jar for CloudStream extension HTTP requests.
-         * Accessible so the player's OkHttpClient can share cookies
-         * obtained during scraping (e.g., session tokens needed for playback).
-         */
-        val extensionCookieJar: CookieJar = object : CookieJar {
-            private val store = ConcurrentHashMap<String, MutableList<Cookie>>()
-
-            override fun loadForRequest(url: HttpUrl): List<Cookie> {
-                val hostCookies = store[url.host] ?: return emptyList()
-                synchronized(hostCookies) {
-                    return hostCookies.filter { cookie ->
-                        cookie.expiresAt > System.currentTimeMillis()
-                    }
-                }
-            }
-
-            override fun saveFromResponse(url: HttpUrl, cookies: List<Cookie>) {
-                val hostCookies = store.getOrPut(url.host) { mutableListOf() }
-                synchronized(hostCookies) {
-                    cookies.forEach { newCookie ->
-                        hostCookies.removeAll { it.name == newCookie.name }
-                        hostCookies.add(newCookie)
-                    }
-                }
-            }
-        }
-    }
-
-    override fun attachBaseContext(base: Context) {
-        super.attachBaseContext(base)
-        LibassWorkerPolicy.apply(base)
-    }
 
     @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
     override fun onCreate() {
-        val process = if (Build.VERSION.SDK_INT >= 28) Application.getProcessName() else {
-            val manager = getSystemService(ActivityManager::class.java)
-            manager?.runningAppProcesses?.firstOrNull { it.pid == android.os.Process.myPid() }?.processName
-        }
-        if (process == "$packageName:wireguard_sdk") {
-            // Only the WireGuard service belongs in this process.
-            super.onCreate()
-            return
-        }
         // Before super.onCreate(): Hilt creates injected services there, and the budget is read once.
-        val sharingPrefs=getSharedPreferences("settings_sharing",MODE_PRIVATE)
-        com.nuvio.tv.settings.sharing.SharingPolicy.install(sharingPrefs.getString(com.nuvio.tv.settings.sharing.SharingPolicy.KEY,null)) {
-            sharingPrefs.edit().putString(com.nuvio.tv.settings.sharing.SharingPolicy.KEY,it).commit()
-        }
         MemoryBudget.init(this)
-        com.nuvio.tv.core.player.PlaybackDeviceSupport.init(this)
         super.onCreate()
-        com.nuvio.tv.settings.sharing.SharingPolicy.bindAccount(
-            { sharingAuth.currentUserId.orEmpty() },
-            { account -> sharingPrefs.getString(com.nuvio.tv.settings.sharing.SharingPolicy.KEY+"_"+account,null) },
-            { account,value -> sharingPrefs.edit().putString(com.nuvio.tv.settings.sharing.SharingPolicy.KEY+"_"+account,value).commit() })
-        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob()+kotlinx.coroutines.Dispatchers.IO).launch {
-            sharingAuth.authState.collect { com.nuvio.tv.settings.sharing.SharingPolicy.ensureAccount() }
-        }
-        registerActivityLifecycleCallbacks(com.nuvio.tv.core.usenet.UsenetAppLifecycle())
-        SentryInitializer.start(this, sentrySettingsDataStore)
-        PluginRuntimeHooks.onApplicationCreate(this)
-        // Live TV fork: VPN progress lines go into the start-up report.
-        com.nuvio.vpn.android.VpnPlaybackProtection.diagnostics =
-            java.util.function.Consumer { line -> com.nuvio.tv.livetv.model.LiveTvLoadReport.add(line) }
-        // ...and whether it's on and which profile (at start and whenever it changes).
-        com.nuvio.tv.livetv.data.VpnReportLines.start()
-        // ...and whether video is playing (the VPN only checks for a stall while something plays).
-        com.nuvio.tv.livetv.data.VpnPlaybackSignal.start()
-        // Live TV fork: let go of guide hours and pictures not on screen when memory runs short.
+        // Let go of guide hours and pictures not on screen when memory runs short.
         com.nuvio.tv.livetv.data.MemoryPressure.start(this)
         // The DNS setting (Live TV settings), before any Live TV or player request.
         com.nuvio.tv.livetv.data.ForkDns.init(this)
-        androidTvChannelSyncService.start()
-        serverUserStateProjection.start()
-        // Live TV fork: adult On Demand titles never stay in Continue watching.
-        onDemandAdultGuard.start()
         // Load locale synchronously so it's available before Activity.attachBaseContext.
         // SharedPreferences reads are fast (cached in memory after first access).
         val tag = getSharedPreferences("app_locale", Context.MODE_PRIVATE)
@@ -167,9 +67,6 @@ class NuvioApplication : Application(), SingletonImageLoader.Factory {
                 .connectTimeout(4, TimeUnit.SECONDS)
                 .readTimeout(5, TimeUnit.SECONDS)
                 .callTimeout(8, TimeUnit.SECONDS)
-                .addInterceptor(PlexArtworkInterceptor { if (::plexArtworkSigner.isInitialized) plexArtworkSigner else null })
-                .addNetworkInterceptor(PlexArtworkInterceptor.Token { if (::plexArtworkSigner.isInitialized) plexArtworkSigner else null })
-                .addInterceptor(SiloArtworkInterceptor({ if (::siloArtworkRefresher.isInitialized) siloArtworkRefresher else null }))
                 // Live TV fork: pictures asked for in the app's name. Some sites (Wikimedia, where many
                 // playlists and guides take channel logos) answer 403 to OkHttp's own user agent.
                 .addInterceptor { chain ->
@@ -196,7 +93,6 @@ class NuvioApplication : Application(), SingletonImageLoader.Factory {
         return ImageLoader.Builder(this)
             .components {
                 add(HardwareBitmapSettingInterceptor { imagePerformancePreferences.hardwareBitmapsEnabled })
-                add(CustomPosterFallbackInterceptor())
                 if (Build.VERSION.SDK_INT >= 28) {
                     add(AnimatedImageDecoder.Factory())
                 } else {
@@ -205,7 +101,7 @@ class NuvioApplication : Application(), SingletonImageLoader.Factory {
                 add(SvgDecoder.Factory())
                 add(
                     NetworkFetcher.Factory(
-                        networkClient = { CollectionCoverNetworkClient(imageOkHttpClient.asNetworkClient()) },
+                        networkClient = { imageOkHttpClient.asNetworkClient() },
                         cacheStrategy = {
                             StaleWhileRevalidateCacheStrategy(
                                 revalidationClient = { imageOkHttpClient },

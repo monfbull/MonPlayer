@@ -26,28 +26,12 @@ class LiveTvSettingsViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val repository: LiveTvRepository,
     private val prefs: LiveTvPreferences,
-    val driveSync: com.nuvio.tv.livetv.sync.LiveTvDriveSync,
-    val cloudSync: com.nuvio.tv.livetv.sync.LiveTvCloudSync,
-    val onDemand: com.nuvio.tv.livetv.ondemand.OnDemandRepository,
-    private val posterResolver: com.nuvio.tv.livetv.data.LiveTvPosterResolver,
-    private val matcher247: com.nuvio.tv.livetv.data.LiveTv247Matcher,
     private val profileManager: com.nuvio.tv.core.profile.ProfileManager,
     private val sportsSettingsRepo: dagger.Lazy<com.nuvio.tv.livetv.sports.SportsRepository>,
-    private val sportsAddons: com.nuvio.tv.livetv.sports.SportsAddonSource,
-    private val addons: com.nuvio.tv.domain.repository.AddonRepository
+    private val sportsAddons: com.nuvio.tv.livetv.sports.SportsAddonSource
 ) : ViewModel() {
 
     internal val channelChecksRepository get() = sportsSettingsRepo.get()
-
-    /** The channel lists your installed (switched on) add-ons offer, for Add channels from an add-on. */
-    suspend fun addonChannelLists(): List<com.nuvio.tv.livetv.data.AddonChannels.ListChoice> =
-        runCatching { addons.getInstalledAddons().first() }.getOrDefault(emptyList())
-            .filter { it.enabled }
-            .let { com.nuvio.tv.livetv.data.AddonChannels.channelLists(it) }
-
-    fun addAddonList(choice: com.nuvio.tv.livetv.data.AddonChannels.ListChoice) = viewModelScope.launch {
-        repository.addAddonList(choice.listName, choice.addon.baseUrl, choice.catalog.apiType, choice.catalog.id)
-    }
 
     fun setGuideNameMatch(playlistId: String, on: Boolean) = viewModelScope.launch { repository.setGuideNameMatch(playlistId, on) }
 
@@ -66,44 +50,6 @@ class LiveTvSettingsViewModel @Inject constructor(
     /** Which playlists each profile doesn't show (profile id → playlist ids). */
     val hiddenPlaylistsByProfile: StateFlow<Map<Int, Set<String>>> =
         prefs.hiddenPlaylistsByProfile.stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
-
-    // ------------------------------------------------------------ backup file (.nptv)
-
-    /** This TV's Live TV setup as a backup file: its name and contents. */
-    suspend fun backupFile(): Pair<String, ByteArray> {
-        val data = prefs.exportForBackup()
-        return com.nuvio.tv.livetv.sync.LiveTvBackupFile.fileName() to com.nuvio.tv.livetv.sync.LiveTvBackupFile.encode(data)
-    }
-
-    /** Saves a backup on this TV; [onDone] gets where it went (null if it couldn't be saved). */
-    fun saveBackupOnTv(onDone: (String?) -> Unit) = viewModelScope.launch {
-        val where = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            val (name, bytes) = backupFile()
-            com.nuvio.tv.livetv.sync.LiveTvBackupFile.saveOnTv(context, bytes, name)
-        }
-        onDone(where)
-    }
-
-    /** The backups saved on this TV, newest first. */
-    suspend fun tvBackups(): List<com.nuvio.tv.livetv.sync.LiveTvBackupFile.Saved> =
-        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.nuvio.tv.livetv.sync.LiveTvBackupFile.listOnTv(context) }
-
-    suspend fun readTvBackup(saved: com.nuvio.tv.livetv.sync.LiveTvBackupFile.Saved): com.nuvio.tv.livetv.sync.LiveTvBackupFile.Backup? =
-        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.nuvio.tv.livetv.sync.LiveTvBackupFile.read(context, saved) }
-
-    /**
-     * Replaces this TV's Live TV setup with [backup] (like restoring from Google Drive): playlists
-     * and guides that changed download again. With Setup Sync on, the other TVs follow.
-     */
-    fun restoreBackup(backup: com.nuvio.tv.livetv.sync.LiveTvBackupFile.Backup, onDone: (Boolean) -> Unit) = viewModelScope.launch {
-        val ok = runCatching {
-            if (!prefs.canRestoreBackup(backup.data)) error("empty backup")
-            val changed = prefs.importFromBackup(backup.data)
-            com.nuvio.tv.livetv.model.LiveTvLoadReport.add("Backup file: restored a backup from ${backup.device.ifBlank { "another device" }}")
-            repository.reloadAfterSync(changed)
-        }.onFailure { com.nuvio.tv.livetv.model.LiveTvLoadReport.add("Backup file: couldn't restore (${it.message})") }.isSuccess
-        onDone(ok)
-    }
 
     /** Shows or hides a playlist on one profile; the playlist itself stays for everyone. */
     fun setPlaylistShownOn(playlistId: String, profileId: Int, shown: Boolean) =
@@ -124,8 +70,6 @@ class LiveTvSettingsViewModel @Inject constructor(
 
     init {
         repository.ensureLoaded()
-        driveSync.start()
-        cloudSync.start()
     }
 
     fun update(transform: (LiveTvSettings) -> LiveTvSettings) {
@@ -162,13 +106,11 @@ class LiveTvSettingsViewModel @Inject constructor(
     fun addXtream(name: String, server: String, user: String, pass: String, importVod: Boolean = true, importLive: Boolean = true, epgUrl: String = "") =
         viewModelScope.launch {
             repository.addXtream(name, server, user, pass, importVod, importLive, epgUrl)
-            onDemand.refreshSoon()
         }
 
     fun addStalker(name: String, config: com.nuvio.stalker.StalkerConfig, importVod: Boolean = true, importLive: Boolean = true, useEmbeddedEpg: Boolean = true, epgUrl: String = "") =
         viewModelScope.launch {
             repository.addStalker(name, config, importVod, importLive, useEmbeddedEpg, epgUrl)
-            onDemand.refreshSoon()
         }
 
     /** A playlist's Guides switch for an added guide or another playlist's built-in guide. */
@@ -183,8 +125,6 @@ class LiveTvSettingsViewModel @Inject constructor(
         // Movies & series just switched on: import this provider now, whenever it was last
         // imported (switched off earlier, it had its titles removed but still counted as
         // "imported recently", so nothing came back for up to a day).
-        if (source.hasVod && source.importVod && source.enabled && (before?.importVod == false || before?.stalkerConfig != source.stalkerConfig)) onDemand.refreshNow(source.id)
-        else onDemand.refreshSoon()
     }
     /**
      * "Update now" on a playlist. A login with TV channels off only has On Demand to update, so
@@ -192,12 +132,9 @@ class LiveTvSettingsViewModel @Inject constructor(
      */
     fun updatePlaylistNow(source: PlaylistSource) = viewModelScope.launch {
         repository.updatePlaylist(source)
-        if (source.hasCatalog && source.importVod && !source.liveEnabled) onDemand.refreshNow(source.id)
-        else onDemand.refreshSoon()
     }
     fun removePlaylist(id: String) = viewModelScope.launch {
         repository.removePlaylist(id)
-        onDemand.refreshSoon() // its movies and series go too
     }
     fun setPlaylistCatchupZone(id: String, zone: String) =
         viewModelScope.launch { repository.setPlaylistCatchupZone(id, zone) }
@@ -217,7 +154,6 @@ class LiveTvSettingsViewModel @Inject constructor(
         repository.setPlaylistEnabled(id, enabled)
         // Its movies and series go away with it, and come back (imported again) when re-enabled.
         val pl = playlists.value.firstOrNull { it.id == id }
-        if (enabled && pl != null && pl.hasVod && pl.importVod) onDemand.refreshNow(id) else onDemand.refreshSoon()
     }
     fun movePlaylist(id: String, delta: Int) = viewModelScope.launch { repository.movePlaylist(id, delta) }
     fun setPlaylistGuideShift(id: String, minutes: Int) = viewModelScope.launch { repository.setPlaylistGuideShift(id, minutes) }
@@ -242,21 +178,6 @@ class LiveTvSettingsViewModel @Inject constructor(
     fun resetChannelOrder() = viewModelScope.launch { prefs.resetChannelOrder() }
     fun clearVodHidden() = viewModelScope.launch { prefs.clearVodHiddenCategories() }
 
-    val posterTest = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
-
-    /** Settings → "Test poster lookup". */
-    /** Forgets every Live TV poster and show info, so they're fetched again from your addons. */
-    fun clearPosterData() {
-        posterResolver.clearAll() // also empties the saved posters, 24/7 matches included
-        matcher247.clear()
-    }
-
-    fun testPoster(title: String) = viewModelScope.launch {
-        posterTest.value = context.withAppLocale().getString(R.string.iptv_settings_support_poster_searching)
-        posterTest.value = runCatching { posterResolver.diagnose(title) }.getOrElse {
-            context.withAppLocale().getString(R.string.iptv_settings_support_poster_test_failed, it.message ?: it.javaClass.simpleName)
-        }
-    }
     fun removeReminder(channelKey: String, startMs: Long) = viewModelScope.launch { prefs.removeReminder(channelKey, startMs) }
     fun clearChannelCopies() = viewModelScope.launch { prefs.clearChannelCopies() }
     fun resetEpgAssignments() = viewModelScope.launch {

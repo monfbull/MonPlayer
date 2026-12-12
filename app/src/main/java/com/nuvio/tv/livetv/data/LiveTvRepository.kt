@@ -4208,13 +4208,26 @@ class LiveTvRepository @Inject constructor(
             // 2. Categories (in the provider's order, kept for the guide's group list)
             val categories = HashMap<String, String>()
             val categoryOrder = ArrayList<String>()
-            runCatching {
-                val arr = org.json.JSONArray(getText("$api&action=get_live_categories", pl.userAgent))
-                for (i in 0 until arr.length()) {
-                    val c = arr.optJSONObject(i) ?: continue
-                    categories[c.optString("category_id")] = c.optString("category_name")
-                    c.optString("category_name").ifBlank { null }?.let { categoryOrder += it }
-                }
+            // MonPlayer: tried up to three times. One refused or dropped request used to leave the
+            // groups in no particular order, without a word.
+            var categoriesError: Throwable? = null
+            for (attempt in 1..3) {
+                categoriesError = runCatching {
+                    val arr = org.json.JSONArray(getText("$api&action=get_live_categories", pl.userAgent))
+                    categories.clear(); categoryOrder.clear()
+                    for (i in 0 until arr.length()) {
+                        val c = arr.optJSONObject(i) ?: continue
+                        categories[c.optString("category_id")] = c.optString("category_name")
+                        c.optString("category_name").ifBlank { null }?.let { categoryOrder += it }
+                    }
+                }.exceptionOrNull()
+                if (categoriesError == null) break
+                android.util.Log.w("MonPlayer", "get_live_categories attempt $attempt failed: ${categoriesError.message}")
+                if (attempt < 3) kotlinx.coroutines.delay(1500L * attempt)
+            }
+            if (categoriesError != null) {
+                LIVE_REPORT.add("${pl.name}: the provider didn't send its group list (${categoriesError.message}), so groups may be out of order. Update the playlist to try again.")
+                runCatching { com.nuvio.tv.livetv.record.LiveTvNotice.show("Couldn't get the group order from the provider. Update the playlist to try again.") }
             }
             if (categoryOrder.isNotEmpty()) runCatching {
                 groupOrderFile(pl.id).writeText(categoryOrder.joinToString("\n") { it.replace("\n", " ").replace("\"", "'").trim() })
@@ -4281,10 +4294,8 @@ class LiveTvRepository @Inject constructor(
      * so its favorites, hidden groups and picked guides are kept. Null when it wasn't found.
      */
     private suspend fun addonListMoved(pl: PlaylistSource): PlaylistSource? {
-        val installed = runCatching {
-            dagger.hilt.android.EntryPointAccessors.fromApplication(context.applicationContext, AddonListEntryPoint::class.java)
-                .addonRepository().getInstalledAddons().first()
-        }.getOrDefault(emptyList())
+        // MonPlayer has no installed add-ons: only the saved add-on itself is asked.
+        val installed = emptyList<com.nuvio.tv.domain.model.Addon>()
         val moved = runCatching { AddonChannels.relocate(pl, installed) }
             .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
             .getOrNull() ?: return null
@@ -4900,7 +4911,7 @@ class LiveTvRepository @Inject constructor(
         /** "Programming", "No information", "To Be Announced"… (no real show to show a poster for). */
         fun isPlaceholderTitle(title: String): Boolean = PLACEHOLDER_TITLES.matches(title.trim().lowercase())
 
-        const val DEFAULT_UA = "Mozilla/5.0 (Linux; Android 12; Android TV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36"
+        const val DEFAULT_UA = "MonPlayer/1.0 (Android TV)"
         /** Tried for M3U links that don't send channels to [DEFAULT_UA] (see downloadM3u). */
         const val PLAYER_UA = "VLC/3.0.20 LibVLC/3.0.20"
         /** Answers a guide server gives a user agent it doesn't like (see downloadGuide). */

@@ -130,7 +130,7 @@ fun SportsSettingsContent(
             subtitle = "Scores and schedules, and which of your channels show each game"
         )
         LazyColumn(
-            state = rememberSettingsSearchListState(),
+            state = androidx.compose.foundation.lazy.rememberLazyListState(),
             modifier = Modifier.fillMaxWidth().weight(1f),
             contentPadding = PaddingValues(bottom = 18.dp),
             verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.md)
@@ -584,4 +584,17 @@ private fun SportsAutoplayMode.titleResource(): Int = when (this) {
     SportsAutoplayMode.OFF -> R.string.iptv_sports_autoplay_off
     SportsAutoplayMode.IMMEDIATE -> R.string.iptv_sports_autoplay_immediate
     SportsAutoplayMode.CHECK -> R.string.iptv_sports_autoplay_check
+}
+
+/** Sports settings on their own page, opened from the menu. */
+@Composable
+fun SportsSettingsScreen(onOpenTeams: () -> Unit = {}) {
+    val first = remember { FocusRequester() }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay(150)
+        runCatching { first.requestFocus() }
+    }
+    SettingsStandaloneScaffold(title = "Sports", subtitle = "Leagues, alerts and which channels show your games") {
+        SportsSettingsContent(onOpenTeams = onOpenTeams, initialFocusRequester = first)
+    }
 }

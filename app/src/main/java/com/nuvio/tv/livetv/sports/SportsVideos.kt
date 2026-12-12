@@ -1,8 +1,5 @@
 package com.nuvio.tv.livetv.sports
 
-import com.nuvio.tv.core.build.AppFeaturePolicy
-import com.nuvio.tv.core.player.TrailerVideoPolicy
-import com.nuvio.tv.data.trailer.InAppYouTubeExtractor
 import com.nuvio.tv.livetv.data.ForkHttp
 import com.nuvio.tv.livetv.model.LiveChannel
 import kotlinx.coroutines.CancellationException
@@ -34,8 +31,7 @@ import java.util.concurrent.TimeUnit
  */
 internal class SportsVideos(
     /** Reads one of our own data files (TheSportsDB's highlights list). */
-    private val dataGet: (String) -> String,
-    private val youTube: InAppYouTubeExtractor
+    private val dataGet: (String) -> String
 ) {
     enum class Kind(val label: String) {
         REPLAY("Replay"), CONDENSED("Condensed game"), RECAP("Recap"), HIGHLIGHTS("Highlights"), PLAY("Play")
@@ -79,7 +75,7 @@ internal class SportsVideos(
         coroutineScope {
             val nhl = async { if (ev.leagueId == NHL_LEAGUE) safe { nhl(ev) } else emptyList() }
             val mlb = async { if (ev.leagueId == MLB_LEAGUE) safe { mlb(ev) } else emptyList() }
-            val yt = async { if (AppFeaturePolicy.inAppTrailerPlaybackEnabled) safe { youTubeFor(ev) } else emptyList() }
+            val yt = async { emptyList<Video>() /* MonPlayer: no YouTube playback, so its highlights are not listed. */ }
             val league = nhl.await() + mlb.await()
             // NHL lists every goal and so does ESPN: one set of them is plenty.
             val espnKept = if (league.any { it.kind == Kind.PLAY }) espn.filter { it.kind != Kind.PLAY } else espn
@@ -279,10 +275,7 @@ internal class SportsVideos(
                 url.startsWith(BRIGHTCOVE_SCHEME) -> brightcove(url.removePrefix(BRIGHTCOVE_SCHEME))
                 // The picture and the sound as two whole files, like trailers: skipping around
                 // works in them. YouTube's streamed (HLS) version got stuck loading after a skip.
-                youTubeId(url) != null -> youTube.extractPlaybackSource(url, TrailerVideoPolicy.MAX_TRAILER_HEIGHT_WITHOUT_4K)?.let { s ->
-                    s.audioUrl?.takeIf { it.isNotBlank() }?.let { rememberSound(s.videoUrl, it) }
-                    s.videoUrl
-                }
+                youTubeId(url) != null -> null
                 else -> url
             }
         } catch (e: CancellationException) {

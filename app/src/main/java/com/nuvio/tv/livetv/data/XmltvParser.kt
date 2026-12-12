@@ -1,7 +1,7 @@
 package com.nuvio.tv.livetv.data
 
 import android.util.Xml
-import com.nuvio.tv.domain.model.normalizeLanguageCode
+import com.nuvio.tv.livetv.model.normalizeLanguageCode
 import com.nuvio.tv.livetv.guide.GuideEventTitles
 import com.nuvio.tv.livetv.model.EpgProgram
 import com.nuvio.tv.livetv.model.SUB_TITLE_MARK

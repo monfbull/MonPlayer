@@ -37,13 +37,6 @@ import kotlin.coroutines.coroutineContext
  * channel ("addon-ref:…", what to ask the add-on for), and the player, Multiview, recordings and
  * Sports' channel check ask for the real link right before they open it ([pick]).
  */
-/** The installed add-ons, for finding an add-on list again (see [AddonChannels.relocate]). */
-@dagger.hilt.EntryPoint
-@dagger.hilt.InstallIn(dagger.hilt.components.SingletonComponent::class)
-interface AddonListEntryPoint {
-    fun addonRepository(): com.nuvio.tv.domain.repository.AddonRepository
-}
-
 object AddonChannels {
     private const val PREFIX = "addon-ref:"
 
