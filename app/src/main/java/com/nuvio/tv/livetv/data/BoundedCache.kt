@@ -11,6 +11,3 @@ internal fun <K, V> boundedCache(maxSize: Int): MutableMap<K, V> =
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<K, V>?): Boolean = size > maxSize
     })
 
-/** The set version of [boundedCache]. */
-internal fun <K> boundedSet(maxSize: Int): MutableSet<K> =
-    Collections.newSetFromMap(boundedCache<K, Boolean>(maxSize))

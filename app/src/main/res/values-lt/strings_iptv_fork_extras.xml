@@ -4,8 +4,6 @@
     <string name="iptv_rec_rename">Pervadinti</string>
     <string name="iptv_rec_rename_hint">Įrašo pavadinimas</string>
     <string name="iptv_rec_rename_saving">Išsaugoma…</string>
-    <string name="playback_buffer_adaptive">Adaptyvus buferio limitas (eksperimentinis)</string>
-    <string name="playback_buffer_adaptive_sub">Sumažinkite, kiek ExoPlayer iš anksto atsisiunčia filmų ir serijų metu, kai atminties mažai. Įsigalios kitą kartą atidarius atkūrimą.</string>
     <string name="livetv_guide_filters">Kanalų filtrai</string>
     <string name="livetv_guide_filtered">Filtruota</string>
     <string name="livetv_guide_filter_language">Kalba</string>
@@ -33,8 +31,4 @@
     <string name="iptv_recording_optimization_note">Suspauskite naujus baigtus įrašus šiame įrenginyje arba USB į HEVC. Šis pasirinkimas lieka šiame įrenginyje. Kai kurios vaizdo detalės gali būti prarastos. Veikia, kol programėlė atidaryta ir atkūrimas sustabdytas. Konvertavimo metu ekranas lieka įjungtas. Reikalingas palaikomas aparatinis koduotuvas ir laisvos vietos laikinam saugojimui. Originalas išsaugomas, jei konvertavimas nepalaikomas arba nesutaupo vietos. Bendrinamų aplankų įrašai lieka pradiniu formatu.</string>
     <string name="iptv_recording_optimization_cancel">Atšaukti HEVC konvertavimą</string>
     <string name="iptv_recording_optimization_heading">Įrašymo optimizavimas</string>
-    <string name="main_settings_search_title">Ieškoti nustatymuose</string>
-    <string name="main_settings_search_hint">Įveskite nustatymo pavadinimą arba raktažodį</string>
-    <string name="main_settings_search_submit">Paieška</string>
-    <string name="main_settings_search_empty">Nustatymų nerasta.</string>
 </resources>

@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="player_error_decoder_message">Den här TV:n kunde inte spela upp den här videon. Prova en annan källa eller byt till MPV.</string>
     <string name="iptv_settings_show_on_profiles">Visa på profiler</string>
     <string name="iptv_settings_show_on_profiles_value">Visa på profiler: %1$s</string>
     <string name="iptv_settings_show_on_profiles_all">Alla</string>

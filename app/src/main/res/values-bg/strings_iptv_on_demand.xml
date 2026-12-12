@@ -162,8 +162,6 @@
     <string name="iptv_od_unhide">Покажи отново</string>
     <string name="iptv_od_groups">Групи</string>
     <string name="iptv_od_hide">Скрий</string>
-    <string name="stream_notice_addons_retrying">Добавките не отговориха, затова е показано само On Demand. Нов опит…</string>
-    <string name="stream_notice_addons_failed">Добавките не отговориха, затова е показано само On Demand. Натиснете Опресни, за да опитате отново.</string>
     <string name="iptv_od_network_folder_hint">Използвайте мрежовата си папка за изтегляния. Настройте я в Live TV → Записи.</string>
     <string name="iptv_od_err_network_folder">Свържете отново мрежовата папка, използвана за това изтегляне.</string>
     <string name="iptv_od_move_to">Преместване в</string>

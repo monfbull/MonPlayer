@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="playback_section_seek_thumbnails">"صور التقديم المصغرة"</string>
-    <string name="playback_section_seek_thumbnails_desc">"صور معاينة فوق شريط التقديم أثناء التقديم"</string>
     <string name="iptv_thumbs_title">"صور التقديم المصغرة"</string>
     <string name="iptv_thumbs_subtitle">"تعرض صورة معاينة فوق شريط التقديم أثناء التقديم. تُصنع الصور على هذا التلفاز من الفيديو نفسه"</string>
     <string name="iptv_thumbs_works_on">"تعمل على: الأفلام والبرامج في المشغّل الرئيسي (ومنها روابط HLS المبثوثة)، وتسجيلاتك، وإعادات وملخصات الرياضة، وإعادة المشاهدة، وإرجاع Live TV (مخزن الإيقاف المؤقت).\nإعادة المشاهدة: تأتي الصور من الجزء المحفوظ بخيار تخطٍّ أسرع في إعادة المشاهدة، أو مباشرة من المزوّد لإعادة المشاهدة المبثوثة (HLS).\nلا تعمل على: التورنت، أو روابط DASH، أو البث المحمي."</string>

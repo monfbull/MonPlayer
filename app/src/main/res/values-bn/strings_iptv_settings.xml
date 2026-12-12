@@ -717,15 +717,6 @@
     <string name="iptv_settings_today">\"আজ\"</string>
     <string name="iptv_settings_yesterday">\"গতকাল\"</string>
     <string name="iptv_settings_expiry_expired">\"মেয়াদ শেষ\"</string>
-    <string name="profile_copy_settings_live_tv_on">\"Live TV: কপি করুন\"</string>
-    <string name="profile_copy_settings_live_tv_off">\"Live TV: কপি করবেন না\"</string>
-    <string name="profile_copy_settings_live_tv_details">\"Live TV প্রিয়, কাস্টম গ্রুপ, গ্রুপ ও চ্যানেলের ক্রম, লুকানো গ্রুপ ও চ্যানেল, On Demand ও স্পোর্টস পছন্দ, ক্যালেন্ডারের শো এবং সাইড-মেনু পেজ কপি করে। প্লেলিস্ট, গাইড ও Live TV সেটিংস ইতিমধ্যে প্রতিটি প্রোফাইলে শেয়ার করা।\"</string>
-    <string name="profile_keep_matched_off">\"মিলিয়ে রাখুন: বন্ধ\"</string>
-    <string name="profile_keep_matched_on">\"মিলিয়ে রাখুন: চালু\"</string>
-    <string name="profile_keep_matched_details">\"এখন থেকে, মেলানো একটি প্রোফাইলে বদলালে সবগুলোই বদলে যাবে। নাম, ছবি, PIN, দেখার হিস্ট্রি, দেখা চালিয়ে যান, লাইব্রেরি ও রিমাইন্ডার প্রতিটি প্রোফাইলের নিজেরই থাকবে।\"</string>
-    <string name="profile_matched_with">\"%1$s-এর সঙ্গে মেলানো\"</string>
-    <string name="profile_stop_matching">\"মেলানো বন্ধ করুন\"</string>
-    <string name="profile_stopped_matching">\"%1$s আর মেলানো নেই। এটি এর বর্তমান সেটিংস রেখে দেবে।\"</string>
     <string name="iptv_settings_dns">\"DNS\"</string>
     <string name="iptv_settings_dns_subtitle">\"অ্যাপ কীভাবে আপনার প্রোভাইডারের সার্ভার খুঁজে পায়। চ্যানেল সার্ভার পাওয়া যাচ্ছে না বললে Cloudflare বা Google চেষ্টা করুন\"</string>
     <string name="iptv_settings_dns_dialog_subtitle">\"VPN চালু থাকলে ব্যবহৃত হয় না: VPN-ই এটি সামলায়। হোম সার্ভারের নাম (যেমন nas.local) সবসময় কাজ করে।\"</string>

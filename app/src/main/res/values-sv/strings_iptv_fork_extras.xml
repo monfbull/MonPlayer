@@ -4,8 +4,6 @@
     <string name="iptv_rec_rename">Byt namn</string>
     <string name="iptv_rec_rename_hint">Inspelningsnamn</string>
     <string name="iptv_rec_rename_saving">Sparar…</string>
-    <string name="playback_buffer_adaptive">Adaptiv buffertgräns (experimentell)</string>
-    <string name="playback_buffer_adaptive_sub">Minska hur mycket ExoPlayer laddar ned i förväg under filmer och avsnitt när minnet är lågt. Gäller nästa gång du öppnar uppspelningen.</string>
     <string name="livetv_guide_filters">Kanalfilter</string>
     <string name="livetv_guide_filtered">Filtrerat</string>
     <string name="livetv_guide_filter_language">Språk</string>
@@ -33,8 +31,4 @@
     <string name="iptv_recording_optimization_note">Komprimera nya färdiga inspelningar på den här enheten eller USB till HEVC. Det här valet stannar på den här enheten. Viss bilddetalj kan gå förlorad. Körs medan appen är öppen och uppspelningen är stoppad. Skärmen hålls vaken under konverteringen. Kräver en maskinvaruencoder som stöds och tillfälligt ledigt utrymme. Originalet behålls om konvertering inte stöds eller inte sparar utrymme. Inspelningar i delade mappar stannar i sitt ursprungliga format.</string>
     <string name="iptv_recording_optimization_cancel">Avbryt HEVC-konvertering</string>
     <string name="iptv_recording_optimization_heading">Inspelningsoptimering</string>
-    <string name="main_settings_search_title">Sök i inställningar</string>
-    <string name="main_settings_search_hint">Ange ett inställningsnamn eller nyckelord</string>
-    <string name="main_settings_search_submit">Sök</string>
-    <string name="main_settings_search_empty">Inga inställningar hittades.</string>
 </resources>

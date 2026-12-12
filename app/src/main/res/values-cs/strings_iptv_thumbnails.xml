@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="playback_section_seek_thumbnails">"Náhledy při posouvání"</string>
-    <string name="playback_section_seek_thumbnails_desc">"Náhledové obrázky nad posuvníkem při posouvání"</string>
     <string name="iptv_thumbs_title">"Náhledy při posouvání"</string>
     <string name="iptv_thumbs_subtitle">"Při posouvání ukazuje náhledový obrázek nad posuvníkem. Obrázky se vytvářejí v této TV ze samotného videa"</string>
     <string name="iptv_thumbs_works_on">"Funguje u: filmů a pořadů v hlavním přehrávači (včetně streamovaných odkazů HLS), vašich nahrávek, sportovních záznamů a sestřihů, zpětného sledování a přetáčení Live TV (vyrovnávací paměť pozastavení).\nZpětné sledování: obrázky pocházejí z části uložené funkcí Rychlejší přeskakování ve zpětném sledování, nebo přímo od poskytovatele u streamovaného (HLS) zpětného sledování.\nNefunguje u: torrentů, odkazů DASH ani chráněných streamů."</string>

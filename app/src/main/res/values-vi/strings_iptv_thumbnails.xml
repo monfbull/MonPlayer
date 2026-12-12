@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="playback_section_seek_thumbnails">"Ảnh thu nhỏ khi tua"</string>
-    <string name="playback_section_seek_thumbnails_desc">"Ảnh xem trước phía trên thanh tua khi bạn tua"</string>
     <string name="iptv_thumbs_title">"Ảnh thu nhỏ khi tua"</string>
     <string name="iptv_thumbs_subtitle">"Hiện ảnh xem trước phía trên thanh tua khi bạn tua. Ảnh được tạo trên TV này từ chính video"</string>
     <string name="iptv_thumbs_works_on">"Hoạt động với: phim và chương trình trong trình phát chính (kể cả liên kết HLS phát trực tuyến), bản ghi của bạn, phát lại và điểm nổi bật thể thao, xem lại, và tua lại Live TV (bộ đệm tạm dừng).\nXem lại: ảnh lấy từ phần được lưu bằng Tua xem lại nhanh hơn, hoặc trực tiếp từ nhà cung cấp với xem lại dạng HLS.\nKhông hoạt động với: torrent, liên kết DASH hoặc luồng được bảo vệ."</string>

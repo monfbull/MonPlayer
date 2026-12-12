@@ -4,8 +4,6 @@
     <string name="iptv_rec_rename">Μετονομασία</string>
     <string name="iptv_rec_rename_hint">Όνομα εγγραφής</string>
     <string name="iptv_rec_rename_saving">Αποθήκευση…</string>
-    <string name="playback_buffer_adaptive">Προσαρμοστικό όριο buffer (πειραματικό)</string>
-    <string name="playback_buffer_adaptive_sub">Μειώνει πόσο κατεβάζει μπροστά το ExoPlayer κατά τη διάρκεια ταινιών και επεισοδίων όταν η μνήμη είναι χαμηλή. Ισχύει την επόμενη φορά που ανοίγετε την αναπαραγωγή.</string>
     <string name="livetv_guide_filters">Φίλτρα καναλιών</string>
     <string name="livetv_guide_filtered">Φιλτραρισμένο</string>
     <string name="livetv_guide_filter_language">Γλώσσα</string>
@@ -33,8 +31,4 @@
     <string name="iptv_recording_optimization_note">Συμπίεση νέων ολοκληρωμένων εγγραφών σε αυτή τη συσκευή ή USB σε HEVC. Αυτή η επιλογή παραμένει σε αυτή τη συσκευή. Κάποια λεπτομέρεια εικόνας μπορεί να χαθεί. Εκτελείται ενώ η εφαρμογή είναι ανοιχτή και η αναπαραγωγή έχει σταματήσει. Η οθόνη παραμένει ξύπνια κατά τη μετατροπή. Απαιτεί υποστηριζόμενο κωδικοποιητή υλικού και προσωρινό ελεύθερο χώρο. Το πρωτότυπο διατηρείται αν η μετατροπή δεν υποστηρίζεται ή δεν εξοικονομεί χώρο. Οι εγγραφές κοινόχρηστου φακέλου παραμένουν στην αρχική μορφή τους.</string>
     <string name="iptv_recording_optimization_cancel">Ακύρωση μετατροπής HEVC</string>
     <string name="iptv_recording_optimization_heading">Βελτιστοποίηση εγγραφών</string>
-    <string name="main_settings_search_title">Αναζήτηση ρυθμίσεων</string>
-    <string name="main_settings_search_hint">Εισάγετε όνομα ρύθμισης ή λέξη-κλειδί</string>
-    <string name="main_settings_search_submit">Αναζήτηση</string>
-    <string name="main_settings_search_empty">Δεν βρέθηκαν ρυθμίσεις.</string>
 </resources>

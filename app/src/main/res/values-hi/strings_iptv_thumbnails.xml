@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="playback_section_seek_thumbnails">सीक थंबनेल</string>
-    <string name="playback_section_seek_thumbnails_desc">सीक करते समय सीक बार के ऊपर प्रिव्यू चित्र</string>
     <string name="iptv_thumbs_title">सीक थंबनेल</string>
     <string name="iptv_thumbs_subtitle">सीक करते समय सीक बार के ऊपर प्रिव्यू चित्र दिखाता है। चित्र इसी टीवी पर वीडियो से ही बनाए जाते हैं</string>
     <string name="iptv_thumbs_works_on">\"इन पर काम करता है: मुख्य प्लेयर में फ़िल्में और शो (स्ट्रीम किए गए HLS लिंक सहित), आपकी रिकॉर्डिंग, स्पोर्ट्स रिप्ले और हाइलाइट, कैच-अप, और Live TV को पीछे करना (पॉज़ बफर)।\\nकैच-अप: चित्र Faster Catch-Up Skipping के साथ सहेजे गए हिस्से से आते हैं, या स्ट्रीम किए गए (HLS) कैच-अप के लिए सीधे प्रदाता से।\\nइन पर काम नहीं करता: टोरेंट, DASH लिंक, या सुरक्षित स्ट्रीम।\"</string>

@@ -4,8 +4,6 @@
     <string name="iptv_rec_rename">Переименовать</string>
     <string name="iptv_rec_rename_hint">Название записи</string>
     <string name="iptv_rec_rename_saving">Сохранение…</string>
-    <string name="playback_buffer_adaptive">Лимит адаптивного буфера (экспериментально)</string>
-    <string name="playback_buffer_adaptive_sub">Уменьшает, сколько ExoPlayer загружает заранее во время фильмов и серий, когда памяти мало. Применяется при следующем открытии воспроизведения.</string>
     <string name="livetv_guide_filters">Фильтры каналов</string>
     <string name="livetv_guide_filtered">Фильтр включён</string>
     <string name="livetv_guide_filter_language">Язык</string>
@@ -33,8 +31,4 @@
     <string name="iptv_recording_optimization_note">Сжимать новые завершённые записи на этом устройстве или USB в HEVC. Этот выбор остаётся на этом устройстве. Часть деталей изображения может быть потеряна. Работает, пока приложение открыто и воспроизведение остановлено. Экран остаётся включённым во время преобразования. Требуется поддерживаемый аппаратный кодер и временное свободное место. Оригинал сохраняется, если преобразование не поддерживается или не экономит место. Записи в общих папках остаются в исходном формате.</string>
     <string name="iptv_recording_optimization_cancel">Отменить преобразование HEVC</string>
     <string name="iptv_recording_optimization_heading">Оптимизация записей</string>
-    <string name="main_settings_search_title">Поиск настроек</string>
-    <string name="main_settings_search_hint">Введите название настройки или ключевое слово</string>
-    <string name="main_settings_search_submit">Поиск</string>
-    <string name="main_settings_search_empty">Настройки не найдены.</string>
 </resources>

@@ -4,8 +4,6 @@
     <string name="iptv_rec_rename">Riemërto</string>
     <string name="iptv_rec_rename_hint">Emri i regjistrimit</string>
     <string name="iptv_rec_rename_saving">Duke ruajtur…</string>
-    <string name="playback_buffer_adaptive">Kufiri adaptiv i buferit (Eksperimental)</string>
-    <string name="playback_buffer_adaptive_sub">Zvogëlo sa shkarkon paraprakisht ExoPlayer gjatë filmave dhe episodeve kur memoria është e ulët. Zbatohet herën tjetër kur hap luajtjen.</string>
     <string name="livetv_guide_filters">Filtrat e kanaleve</string>
     <string name="livetv_guide_filtered">I filtruar</string>
     <string name="livetv_guide_filter_language">Gjuha</string>
@@ -33,8 +31,4 @@
     <string name="iptv_recording_optimization_note">Kompreso regjistrimet e reja të përfunduara në këtë pajisje ose USB në HEVC. Kjo zgjedhje mbetet në këtë pajisje. Disa detaje të figurës mund të humbasin. Punon ndërsa aplikacioni është i hapur dhe luajtja është e ndaluar. Ekrani mbetet zgjuar gjatë konvertimit. Kërkon një kodues hardueri të mbështetur dhe hapësirë të lirë të përkohshme. Origjinali ruhet nëse konvertimi nuk mbështetet ose nuk kursen hapësirë. Regjistrimet në dosjet e përbashkëta mbeten në formatin e tyre origjinal.</string>
     <string name="iptv_recording_optimization_cancel">Anulo konvertimin HEVC</string>
     <string name="iptv_recording_optimization_heading">Optimizimi i regjistrimit</string>
-    <string name="main_settings_search_title">Kërko cilësime</string>
-    <string name="main_settings_search_hint">Fut një emër cilësimi ose fjalë kyçe</string>
-    <string name="main_settings_search_submit">Kërko</string>
-    <string name="main_settings_search_empty">Nuk u gjetën cilësime.</string>
 </resources>

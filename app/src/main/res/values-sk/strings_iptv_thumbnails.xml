@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="playback_section_seek_thumbnails">Miniatúry pri posúvaní</string>
-    <string name="playback_section_seek_thumbnails_desc">Náhľadové obrázky nad lištou posunu pri posúvaní</string>
     <string name="iptv_thumbs_title">Miniatúry pri posúvaní</string>
     <string name="iptv_thumbs_subtitle">Zobrazuje náhľadový obrázok nad lištou posunu pri posúvaní. Obrázky sa vytvárajú na tomto televízore zo samotného videa</string>
     <string name="iptv_thumbs_works_on">\"Funguje na: filmoch a seriáloch v hlavnom prehrávači (vrátane streamovaných odkazov HLS), vašich nahrávkach, športových záznamoch a zostrihoch, catch-up a pretáčaní Live TV (buffer pozastavenia).\\nCatch-up: obrázky pochádzajú z časti uloženej funkciou Rýchlejšie preskakovanie catch-up alebo priamo od poskytovateľa pri streamovanom (HLS) catch-up.\\nNefunguje na: torrentoch, odkazoch DASH ani chránených streamoch.\"</string>

@@ -97,44 +97,8 @@ internal suspend fun requestFocusWhenReady(
     return false
 }
 
-internal fun Modifier.trapHorizontalFocus(): Modifier = this
-    .focusProperties {
-        onExit = {
-            if (requestedFocusDirection == FocusDirection.Left ||
-                requestedFocusDirection == FocusDirection.Right
-            ) {
-                cancelFocusChange()
-            }
-        }
-    }
-    .focusGroup()
 
-internal fun Modifier.blockHorizontalFocus(): Modifier = this
-    .focusProperties {
-        left = FocusRequester.Cancel
-        right = FocusRequester.Cancel
-    }
 
-internal fun Modifier.focusEntryTarget(
-    target: FocusRequester
-): Modifier = this
-    .focusProperties {
-        onEnter = {
-            if (requestedFocusDirection == FocusDirection.Up ||
-                requestedFocusDirection == FocusDirection.Down
-            ) {
-                runCatching { target.requestFocus() }
-            }
-        }
-        onExit = {
-            if (requestedFocusDirection == FocusDirection.Left ||
-                requestedFocusDirection == FocusDirection.Right
-            ) {
-                cancelFocusChange()
-            }
-        }
-    }
-    .focusGroup()
 
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable

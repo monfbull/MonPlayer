@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="player_error_decoder_message">"Tato televize nemůže přehrát toto video. Zkuste jiný zdroj nebo přepněte na MPV."</string>
     <string name="iptv_settings_show_on_profiles">"Zobrazit v profilech"</string>
     <string name="iptv_settings_show_on_profiles_value">"Zobrazit v profilech: %1$s"</string>
     <string name="iptv_settings_show_on_profiles_all">"Vše"</string>

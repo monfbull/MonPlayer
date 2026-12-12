@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="player_error_decoder_message">Ez a TV nem tudta lejátszani ezt a videót. Próbálj másik forrást, vagy válts MPV-re.</string>
     <string name="iptv_settings_show_on_profiles">Mutatás a profilokon</string>
     <string name="iptv_settings_show_on_profiles_value">Mutatás a profilokon: %1$s</string>
     <string name="iptv_settings_show_on_profiles_all">Összes</string>

@@ -691,15 +691,6 @@
     <string name="iptv_settings_today">"היום"</string>
     <string name="iptv_settings_yesterday">"אתמול"</string>
     <string name="iptv_settings_expiry_expired">"פג תוקף"</string>
-    <string name="profile_copy_settings_live_tv_on">"Live TV: העתקה"</string>
-    <string name="profile_copy_settings_live_tv_off">"Live TV: לא להעתיק"</string>
-    <string name="profile_copy_settings_live_tv_details">"Live TV מעתיק מועדפים, קבוצות מותאמות, סדר קבוצות וערוצים, קבוצות וערוצים מוסתרים, בחירות On Demand וספורט, תוכניות בלוח השנה ודפי תפריט הצד. רשימות השמעה, מדריכים והגדרות Live TV כבר משותפים לכל הפרופילים."</string>
-    <string name="profile_keep_matched_off">"שמירה על התאמה: כבוי"</string>
-    <string name="profile_keep_matched_on">"שמירה על התאמה: פועל"</string>
-    <string name="profile_keep_matched_details">"מעכשיו, שינוי בפרופיל מותאם אחד משנה את כולם. שם, תמונה, PIN, היסטוריית צפייה, המשך צפייה, ספרייה ותזכורות נשארים של כל פרופיל."</string>
-    <string name="profile_matched_with">"מותאם עם %1$s"</string>
-    <string name="profile_stop_matching">"הפסקת ההתאמה"</string>
-    <string name="profile_stopped_matching">"%1$s כבר לא מותאם. הוא שומר על ההגדרות הנוכחיות שלו."</string>
     <string name="iptv_settings_dns">"DNS"</string>
     <string name="iptv_settings_dns_subtitle">"איך האפליקציה מוצאת את השרתים של הספק. נסו Cloudflare או Google אם ערוצים אומרים שהשרת לא נמצא"</string>
     <string name="iptv_settings_dns_dialog_subtitle">"לא בשימוש כש-VPN פועל: ה-VPN מטפל בזה. שמות שרתים ביתיים (כמו nas.local) תמיד עובדים."</string>

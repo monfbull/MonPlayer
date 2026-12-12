@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="playback_section_seek_thumbnails">"Thumbnail Geser"</string>
-    <string name="playback_section_seek_thumbnails_desc">"Gambar pratinjau di atas bilah geser saat Anda menggeser"</string>
     <string name="iptv_thumbs_title">"Thumbnail Geser"</string>
     <string name="iptv_thumbs_subtitle">"Menampilkan gambar pratinjau di atas bilah geser saat Anda menggeser. Gambar dibuat di TV ini dari videonya sendiri"</string>
     <string name="iptv_thumbs_works_on">"Berfungsi untuk: film dan acara di pemutar utama (termasuk tautan HLS streaming), rekaman Anda, siaran ulang dan sorotan olahraga, siaran ulang, dan mundur di Live TV (buffer jeda).\nSiaran ulang: gambar berasal dari bagian yang disimpan dengan Lompat Siaran Ulang Lebih Cepat, atau langsung dari penyedia untuk siaran ulang streaming (HLS).\nTidak berfungsi untuk: torrent, tautan DASH, atau stream terlindungi."</string>

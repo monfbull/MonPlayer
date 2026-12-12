@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="playback_section_seek_thumbnails">"תמונות ממוזערות בחיפוש"</string>
-    <string name="playback_section_seek_thumbnails_desc">"תמונות תצוגה מקדימה מעל סרגל החיפוש בזמן חיפוש"</string>
     <string name="iptv_thumbs_title">"תמונות ממוזערות בחיפוש"</string>
     <string name="iptv_thumbs_subtitle">"מציג תמונת תצוגה מקדימה מעל סרגל החיפוש בזמן חיפוש. התמונות נוצרות בטלוויזיה הזו מהווידאו עצמו"</string>
     <string name="iptv_thumbs_works_on">"עובד ב: סרטים ותוכניות בנגן הראשי (כולל קישורי HLS משודרים), ההקלטות שלך, שידורים חוזרים ותקצירים של ספורט, צפייה חוזרת והרצה לאחור של Live TV (מאגר ההשהיה).\nצפייה חוזרת: התמונות מגיעות מהחלק שנשמר בדילוג מהיר יותר בצפייה חוזרת, או ישירות מהספק בצפייה חוזרת משודרת (HLS).\nלא עובד ב: טורנטים, קישורי DASH או שידורים מוגנים."</string>

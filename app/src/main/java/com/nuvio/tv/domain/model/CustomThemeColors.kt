@@ -42,7 +42,3 @@ fun parseHexColor(value: String): Int? {
 
 fun formatHexColor(color: Int): String = "#" + color.toString(16).padStart(6, '0').uppercase()
 
-data class ThemeSelection(
-    val theme: AppTheme? = null,
-    val customColors: CustomThemeColors = CustomThemeColors.Default
-)

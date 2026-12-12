@@ -340,12 +340,6 @@ private fun openGroupLabel(context: Context, group: OpenGroup): String = when (g
     OpenGroup.DEFAULT -> context.getString(R.string.iptv_settings_open_group_default)
 }
 
-private fun openOnLabel(context: Context, page: String): String = when (page) {
-    "LIVE_TV" -> context.getString(R.string.iptv_settings_live_tv)
-    "ON_DEMAND" -> context.getString(R.string.iptv_settings_on_demand)
-    "SPORTS" -> context.getString(R.string.iptv_settings_sports)
-    else -> context.getString(R.string.nav_home)
-}
 
 private fun sourceStatus(context: Context, enabled: Boolean, updated: Long, error: String?, count: String): String {
     if (!enabled) return context.getString(R.string.iptv_settings_disabled)

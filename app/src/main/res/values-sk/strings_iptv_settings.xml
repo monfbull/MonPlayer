@@ -717,15 +717,6 @@
     <string name="iptv_settings_today">\"dnes\"</string>
     <string name="iptv_settings_yesterday">\"včera\"</string>
     <string name="iptv_settings_expiry_expired">\"vypršalo\"</string>
-    <string name="profile_copy_settings_live_tv_on">\"Live TV: Kopírovať\"</string>
-    <string name="profile_copy_settings_live_tv_off">\"Live TV: Nekopírovať\"</string>
-    <string name="profile_copy_settings_live_tv_details">\"Live TV kopíruje obľúbené, vlastné skupiny, poradie skupín a kanálov, skryté skupiny a kanály, voľby On Demand a Športu, programy Kalendára a stránky bočného menu. Playlisty, sprievodcovia a nastavenia Live TV už zdieľa každý profil.\"</string>
-    <string name="profile_keep_matched_off">\"Udržiavať zhodu: Vypnuté\"</string>
-    <string name="profile_keep_matched_on">\"Udržiavať zhodu: Zapnuté\"</string>
-    <string name="profile_keep_matched_details">\"Odteraz zmena na jednom zhodnom profile zmení všetky. Meno, obrázok, PIN, história sledovania, Pokračovať v sledovaní, knižnica a pripomienky zostávajú vlastné každému profilu.\"</string>
-    <string name="profile_matched_with">\"Zhodné s %1$s\"</string>
-    <string name="profile_stop_matching">\"Zastaviť zhodu\"</string>
-    <string name="profile_stopped_matching">\"%1$s už nie je zhodný. Ponechá si svoje súčasné nastavenia.\"</string>
     <string name="iptv_settings_dns">\"DNS\"</string>
     <string name="iptv_settings_dns_subtitle">\"Ako aplikácia nachádza servery vášho poskytovateľa. Skúste Cloudflare alebo Google, ak kanály hlásia, že server sa nedá nájsť\"</string>
     <string name="iptv_settings_dns_dialog_subtitle">\"Nepoužíva sa, keď je VPN zapnutá: stará sa o to VPN. Názvy domácich serverov (napr. nas.local) fungujú vždy.\"</string>

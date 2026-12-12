@@ -1033,16 +1033,6 @@ fun RecordingsScreen(
     }
 }
 
-@Composable
-internal fun SectionTitle(text: String, color: Color = NuvioTheme.colors.TextSecondary) {
-    LiveText(
-        text.uppercase(),
-        size = 13.sp,
-        weight = FontWeight.Bold,
-        color = color,
-        modifier = Modifier.padding(bottom = 10.dp)
-    )
-}
 
 @Composable
 private fun EmptyNote(text: String) {

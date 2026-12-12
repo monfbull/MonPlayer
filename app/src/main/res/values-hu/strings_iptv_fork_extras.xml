@@ -4,8 +4,6 @@
     <string name="iptv_rec_rename">Átnevezés</string>
     <string name="iptv_rec_rename_hint">Felvétel neve</string>
     <string name="iptv_rec_rename_saving">Mentés...</string>
-    <string name="playback_buffer_adaptive">Adaptív pufferkorlát (kísérleti)</string>
-    <string name="playback_buffer_adaptive_sub">Csökkenti, mennyit tölt le előre az ExoPlayer filmek és epizódok közben, ha kevés a memória. A következő lejátszás megnyitásakor érvényes.</string>
     <string name="livetv_guide_filters">Csatornaszűrők</string>
     <string name="livetv_guide_filtered">Szűrve</string>
     <string name="livetv_guide_filter_language">Nyelv</string>
@@ -33,8 +31,4 @@
     <string name="iptv_recording_optimization_note">Tömöríti az új befejezett felvételeket ezen az eszközön vagy USB-n HEVC-be. Ez a választás ezen az eszközön marad. Néhány képrészlet elveszhet. Akkor fut, amikor az alkalmazás nyitva van és a lejátszás le van állítva. A képernyő ébren marad átalakítás közben. Támogatott hardveres kódolót és ideiglenes szabad helyet igényel. Az eredeti megmarad, ha az átalakítás nem támogatott vagy nem takarít meg helyet. A megosztott mappás felvételek eredeti formátumukban maradnak.</string>
     <string name="iptv_recording_optimization_cancel">HEVC átalakítás megszakítása</string>
     <string name="iptv_recording_optimization_heading">Felvételek optimalizálása</string>
-    <string name="main_settings_search_title">Beállítások keresése</string>
-    <string name="main_settings_search_hint">Adj meg beállításnevet vagy kulcsszót</string>
-    <string name="main_settings_search_submit">Keresés</string>
-    <string name="main_settings_search_empty">Nem találhatók beállítások.</string>
 </resources>

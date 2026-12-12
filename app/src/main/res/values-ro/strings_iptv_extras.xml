@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="player_error_decoder_message">Acest televizor nu a putut reda acest videoclip. Încearcă altă sursă sau treci la MPV.</string>
     <string name="iptv_settings_show_on_profiles">Arată pe profiluri</string>
     <string name="iptv_settings_show_on_profiles_value">Arată pe profiluri: %1$s</string>
     <string name="iptv_settings_show_on_profiles_all">Toate</string>

@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="playback_section_seek_thumbnails">Miniaturas de avance</string>
-    <string name="playback_section_seek_thumbnails_desc">Imágenes de vista previa sobre la barra de avance mientras te desplazas</string>
     <string name="iptv_thumbs_title">Miniaturas de avance</string>
     <string name="iptv_thumbs_subtitle">Muestra una imagen de vista previa sobre la barra de avance mientras te desplazas. Las imágenes se crean en este televisor a partir del propio vídeo</string>
     <string name="iptv_thumbs_works_on">"Funciona en: películas y series del reproductor principal (incluidos los enlaces HLS transmitidos), tus grabaciones, repeticiones y resúmenes deportivos, diferido y al retroceder en TV en directo (el búfer de pausa).\nCatch-up: las imágenes salen de la parte guardada con Saltos más rápidos en diferido, o directamente del proveedor en el diferido transmitido (HLS).\nNo funciona en: torrents, enlaces DASH ni transmisiones protegidas."</string>

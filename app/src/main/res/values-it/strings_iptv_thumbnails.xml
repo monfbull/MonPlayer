@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="playback_section_seek_thumbnails">"Miniature durante lo scorrimento"</string>
-    <string name="playback_section_seek_thumbnails_desc">"Immagini di anteprima sopra la barra di avanzamento mentre scorri"</string>
     <string name="iptv_thumbs_title">"Miniature durante lo scorrimento"</string>
     <string name="iptv_thumbs_subtitle">"Mostra un’immagine di anteprima sopra la barra di avanzamento mentre scorri. Le immagini vengono create su questa TV dal video stesso"</string>
     <string name="iptv_thumbs_works_on">"Funziona con: film e serie nel player principale (anche i link HLS in streaming), le tue registrazioni, replay e highlight sportivi, il catch-up e il riavvolgimento della TV in diretta (buffer di pausa).\nCatch-up: le immagini vengono dalla parte salvata con \"Salti più rapidi nel catch-up\", o direttamente dal provider per il catch-up in streaming (HLS).\nNon funziona con: torrent, link DASH o stream protetti."</string>

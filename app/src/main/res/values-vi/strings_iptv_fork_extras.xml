@@ -4,8 +4,6 @@
     <string name="iptv_rec_rename">Đổi tên</string>
     <string name="iptv_rec_rename_hint">Tên bản ghi</string>
     <string name="iptv_rec_rename_saving">Đang lưu…</string>
-    <string name="playback_buffer_adaptive">Giới hạn bộ đệm thích ứng (Thử nghiệm)</string>
-    <string name="playback_buffer_adaptive_sub">Giảm lượng ExoPlayer tải trước trong phim và tập phim khi bộ nhớ thấp. Áp dụng lần tới bạn mở phát.</string>
     <string name="livetv_guide_filters">Bộ lọc kênh</string>
     <string name="livetv_guide_filtered">Đã lọc</string>
     <string name="livetv_guide_filter_language">Ngôn ngữ</string>
@@ -33,8 +31,4 @@
     <string name="iptv_recording_optimization_note">Nén các bản ghi mới đã xong trên thiết bị này hoặc USB sang HEVC. Lựa chọn này chỉ áp dụng trên thiết bị này. Một số chi tiết hình ảnh có thể bị mất. Chạy khi ứng dụng đang mở và việc phát đã dừng. Màn hình vẫn sáng trong lúc chuyển đổi. Cần bộ mã hóa phần cứng được hỗ trợ và dung lượng trống tạm thời. Bản gốc được giữ lại nếu không hỗ trợ chuyển đổi hoặc không tiết kiệm được dung lượng. Bản ghi trong thư mục chia sẻ giữ nguyên định dạng gốc.</string>
     <string name="iptv_recording_optimization_cancel">Hủy chuyển đổi HEVC</string>
     <string name="iptv_recording_optimization_heading">Tối ưu bản ghi</string>
-    <string name="main_settings_search_title">Tìm kiếm cài đặt</string>
-    <string name="main_settings_search_hint">Nhập tên cài đặt hoặc từ khóa</string>
-    <string name="main_settings_search_submit">Tìm kiếm</string>
-    <string name="main_settings_search_empty">Không tìm thấy cài đặt nào.</string>
 </resources>

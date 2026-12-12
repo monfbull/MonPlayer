@@ -4,8 +4,6 @@
     <string name="iptv_rec_rename">Yeniden adlandır</string>
     <string name="iptv_rec_rename_hint">Kayıt adı</string>
     <string name="iptv_rec_rename_saving">Kaydediliyor…</string>
-    <string name="playback_buffer_adaptive">Uyarlanabilir arabellek sınırı (Deneysel)</string>
-    <string name="playback_buffer_adaptive_sub">Bellek düşükken film ve bölümler sırasında ExoPlayer\'ın önceden ne kadar indireceğini azalt. Oynatmayı bir sonraki açışında geçerli olur.</string>
     <string name="livetv_guide_filters">Kanal filtreleri</string>
     <string name="livetv_guide_filtered">Filtrelendi</string>
     <string name="livetv_guide_filter_language">Dil</string>
@@ -33,8 +31,4 @@
     <string name="iptv_recording_optimization_note">Yeni biten kayıtları bu cihazda veya USB\'de HEVC\'ye sıkıştır. Bu seçim bu cihazda kalır. Bazı görüntü ayrıntıları kaybolabilir. Uygulama açıkken ve oynatma durmuşken çalışır. Dönüştürme sırasında ekran uyanık kalır. Desteklenen bir donanım kodlayıcısı ve geçici boş alan gerekir. Dönüştürme desteklenmiyorsa veya alan kazandırmıyorsa orijinal korunur. Paylaşılan klasör kayıtları orijinal biçiminde kalır.</string>
     <string name="iptv_recording_optimization_cancel">HEVC dönüştürmeyi iptal et</string>
     <string name="iptv_recording_optimization_heading">Kayıt optimizasyonu</string>
-    <string name="main_settings_search_title">Ayarlarda ara</string>
-    <string name="main_settings_search_hint">Bir ayar adı veya anahtar kelime gir</string>
-    <string name="main_settings_search_submit">Arama</string>
-    <string name="main_settings_search_empty">Ayar bulunamadı.</string>
 </resources>

@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="playback_section_seek_thumbnails">Miniaturer ved spoling</string>
-    <string name="playback_section_seek_thumbnails_desc">Forhåndsvisningsbilleder over spolelinjen, mens du spoler</string>
     <string name="iptv_thumbs_title">Miniaturer ved spoling</string>
     <string name="iptv_thumbs_subtitle">Viser et forhåndsvisningsbillede over spolelinjen, mens du spoler. Billeder laves på dette tv ud fra selve videoen</string>
     <string name="iptv_thumbs_works_on">\"Virker på: film og serier i hovedafspilleren (inklusive streamede HLS-links), dine optagelser, sport-genudsendelser og højdepunkter, catch-up og tilbagespoling af Live TV (pausebufferen).\\nCatch-up: billeder kommer fra den del, der er gemt med Faster Catch-Up Skipping, eller direkte fra udbyderen ved streamet (HLS) catch-up.\\nVirker ikke på: torrents, DASH-links eller beskyttede streams.\"</string>

@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="playback_section_seek_thumbnails">Tekerési bélyegképek</string>
-    <string name="playback_section_seek_thumbnails_desc">Előnézeti képek a tekerősáv fölött tekerés közben</string>
     <string name="iptv_thumbs_title">Tekerési bélyegképek</string>
     <string name="iptv_thumbs_subtitle">Előnézeti képet mutat a tekerősáv fölött tekerés közben. A képek ezen a TV-n készülnek magából a videóból</string>
     <string name="iptv_thumbs_works_on">\"Működik: filmeken és műsorokon a fő lejátszóban (beleértve a streamelt HLS-linkeket), a felvételeiden, sportismétléseken és összefoglalókon, visszanézésen és a Live TV visszatekerésén (szünetpuffer).\\nVisszanézés: a képek a Gyorsabb visszanézési ugrás funkcióval mentett részből, vagy közvetlenül a szolgáltatótól származnak streamelt (HLS) visszanézésnél.\\nNem működik: torrenteken, DASH-linkeken vagy védett streameken.\"</string>

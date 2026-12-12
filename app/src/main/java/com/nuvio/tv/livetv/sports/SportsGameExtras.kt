@@ -174,14 +174,6 @@ internal fun RowScope.ExtrasBox(panel: ExtrasPanel, weight: Float = 1f) {
     }
 }
 
-/** Panels side by side in [modifier]'s space. */
-@Composable
-internal fun ExtrasRow(panels: List<ExtrasPanel>, modifier: Modifier) {
-    if (panels.isEmpty()) return
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        panels.forEach { ExtrasBox(it) }
-    }
-}
 
 @Composable
 private fun PanelTitle(text: String) {

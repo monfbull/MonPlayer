@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="player_error_decoder_message">"הטלוויזיה הזו לא הצליחה לנגן את הסרטון. נסו מקור אחר או עברו ל-MPV."</string>
     <string name="iptv_settings_show_on_profiles">"הצגה בפרופילים"</string>
     <string name="iptv_settings_show_on_profiles_value">"הצגה בפרופילים: %1$s"</string>
     <string name="iptv_settings_show_on_profiles_all">"הכול"</string>

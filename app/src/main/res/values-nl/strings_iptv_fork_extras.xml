@@ -4,8 +4,6 @@
     <string name="iptv_rec_rename">Hernoemen</string>
     <string name="iptv_rec_rename_hint">Opnamenaam</string>
     <string name="iptv_rec_rename_saving">Opslaan…</string>
-    <string name="playback_buffer_adaptive">Adaptieve bufferlimiet (experimenteel)</string>
-    <string name="playback_buffer_adaptive_sub">Verminder hoeveel ExoPlayer vooruit downloadt tijdens films en afleveringen als het geheugen laag is. Geldt de volgende keer dat je het afspelen opent.</string>
     <string name="livetv_guide_filters">Zenderfilters</string>
     <string name="livetv_guide_filtered">Gefilterd</string>
     <string name="livetv_guide_filter_language">Taal</string>
@@ -33,8 +31,4 @@
     <string name="iptv_recording_optimization_note">Comprimeer nieuwe klaar opnames op dit apparaat of USB naar HEVC. Deze keuze blijft op dit apparaat. Sommige beelddetails kunnen verloren gaan. Draait terwijl de app open is en het afspelen gestopt is. Het scherm blijft wakker tijdens de conversie. Vereist een ondersteunde hardware-encoder en tijdelijke vrije ruimte. Het origineel blijft bewaard als de conversie niet wordt ondersteund of geen ruimte bespaart. Opnames in gedeelde mappen blijven in hun originele formaat.</string>
     <string name="iptv_recording_optimization_cancel">HEVC-conversie annuleren</string>
     <string name="iptv_recording_optimization_heading">Opnameoptimalisatie</string>
-    <string name="main_settings_search_title">Instellingen zoeken</string>
-    <string name="main_settings_search_hint">Voer een instellingsnaam of trefwoord in</string>
-    <string name="main_settings_search_submit">Zoeken</string>
-    <string name="main_settings_search_empty">Geen instellingen gevonden.</string>
 </resources>

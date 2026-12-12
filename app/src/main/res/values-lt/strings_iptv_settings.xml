@@ -717,15 +717,6 @@
     <string name="iptv_settings_today">\"šiandien\"</string>
     <string name="iptv_settings_yesterday">\"vakar\"</string>
     <string name="iptv_settings_expiry_expired">\"pasibaigė\"</string>
-    <string name="profile_copy_settings_live_tv_on">\"Live TV: Kopijuoti\"</string>
-    <string name="profile_copy_settings_live_tv_off">\"Live TV: Nekopijuoti\"</string>
-    <string name="profile_copy_settings_live_tv_details">\"Live TV kopijuoja mėgstamus, pasirinktines grupes, grupių ir kanalų tvarką, paslėptas grupes ir kanalus, On Demand ir Sporto pasirinkimus, Kalendoriaus serialus ir šoninio meniu puslapius. Grojaraščiai, gidai ir Live TV nustatymai jau bendrinami visų profilių.\"</string>
-    <string name="profile_keep_matched_off">\"Laikyti suderintus: Išjungta\"</string>
-    <string name="profile_keep_matched_on">\"Laikyti suderintus: Įjungta\"</string>
-    <string name="profile_keep_matched_details">\"Nuo šiol pakeitimas viename suderintame profilyje keičia juos visus. Vardas, paveikslėlis, PIN, žiūrėjimo istorija, Continue Watching, biblioteka ir priminimai lieka kiekvieno profilio savi.\"</string>
-    <string name="profile_matched_with">\"Suderinta su %1$s\"</string>
-    <string name="profile_stop_matching">\"Stabdyti derinimą\"</string>
-    <string name="profile_stopped_matching">\"%1$s daugiau nesuderinamas. Dabartiniai nustatymai išlieka.\"</string>
     <string name="iptv_settings_dns">\"DNS\"</string>
     <string name="iptv_settings_dns_subtitle">\"Kaip programėlė randa Jūsų tiekėjo serverius. Išbandykite Cloudflare arba Google, jei kanalai praneša, kad serverio rasti nepavyksta\"</string>
     <string name="iptv_settings_dns_dialog_subtitle">\"Nenaudojama, kai VPN įjungtas: tuo rūpinasi VPN. Namų serverių vardai (pvz., nas.local) veikia visada.\"</string>

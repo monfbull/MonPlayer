@@ -717,15 +717,6 @@
     <string name="iptv_settings_today">\"σήμερα\"</string>
     <string name="iptv_settings_yesterday">\"χθες\"</string>
     <string name="iptv_settings_expiry_expired">\"έληξε\"</string>
-    <string name="profile_copy_settings_live_tv_on">\"Live TV: Αντιγραφή\"</string>
-    <string name="profile_copy_settings_live_tv_off">\"Live TV: Να μην αντιγράφεται\"</string>
-    <string name="profile_copy_settings_live_tv_details">\"Το Live TV αντιγράφει αγαπημένα, προσαρμοσμένες ομάδες, σειρά ομάδων και καναλιών, κρυφές ομάδες και κανάλια, επιλογές On Demand και Sports, εκπομπές Ημερολογίου και σελίδες πλαϊνού μενού. Οι λίστες αναπαραγωγής, οι οδηγοί και οι ρυθμίσεις Live TV μοιράζονται ήδη από κάθε προφίλ.\"</string>
-    <string name="profile_keep_matched_off">\"Διατήρηση αντιστοίχισης: Απενεργοποιημένο\"</string>
-    <string name="profile_keep_matched_on">\"Διατήρηση αντιστοίχισης: Ενεργοποιημένο\"</string>
-    <string name="profile_keep_matched_details">\"Από τώρα, μια αλλαγή σε ένα αντιστοιχισμένο προφίλ τα αλλάζει όλα. Όνομα, εικόνα, PIN, ιστορικό παρακολούθησης, Συνέχεια παρακολούθησης, βιβλιοθήκη και υπενθυμίσεις παραμένουν δικά του κάθε προφίλ.\"</string>
-    <string name="profile_matched_with">\"Αντιστοιχίστηκε με %1$s\"</string>
-    <string name="profile_stop_matching">\"Διακοπή αντιστοίχισης\"</string>
-    <string name="profile_stopped_matching">\"Το %1$s δεν αντιστοιχίζεται πλέον. Κρατά τις τρέχουσες ρυθμίσεις του.\"</string>
     <string name="iptv_settings_dns">\"DNS\"</string>
     <string name="iptv_settings_dns_subtitle">\"Πώς βρίσκει η εφαρμογή τους διακομιστές του παρόχου σας. Δοκιμάστε Cloudflare ή Google αν τα κανάλια λένε ότι ο διακομιστής δεν μπορεί να βρεθεί\"</string>
     <string name="iptv_settings_dns_dialog_subtitle">\"Δεν χρησιμοποιείται όσο το VPN είναι ενεργό: το αναλαμβάνει το VPN. Τα ονόματα οικιακών διακομιστών (όπως nas.local) λειτουργούν πάντα.\"</string>

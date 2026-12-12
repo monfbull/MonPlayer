@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="playback_section_seek_thumbnails">"シークのサムネイル"</string>
-    <string name="playback_section_seek_thumbnails_desc">"シーク中にシークバーの上にプレビュー画像を表示"</string>
     <string name="iptv_thumbs_title">"シークのサムネイル"</string>
     <string name="iptv_thumbs_subtitle">"シーク中、シークバーの上にプレビュー画像を表示します。画像は映像そのものからこのテレビで作られます"</string>
     <string name="iptv_thumbs_works_on">"対応: メインプレーヤーの映画と番組（ストリーミングの HLS リンクを含む）、録画、スポーツのリプレイとハイライト、キャッチアップ、Live TV の巻き戻し（一時停止バッファ）。\nキャッチアップ: 画像は「キャッチアップのスキップを速く」で保存した部分から、またはストリーミング（HLS）のキャッチアップではプロバイダーから直接取得します。\n非対応: トレント、DASH リンク、保護されたストリーム。"</string>

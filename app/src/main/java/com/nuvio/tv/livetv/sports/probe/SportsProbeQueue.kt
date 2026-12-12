@@ -9,6 +9,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -59,6 +60,12 @@ internal class SportsProbeQueue(
     private var activeWork: Work? = null
     private var cancelledForPriority = false
 
+    // MonPlayer: checks made while a stream is playing go easy on the account. Providers are slow
+    // to count a closed connection as closed, so back-to-back checks can fill the account's
+    // connection limit and get the next channel change refused.
+    private var quietUntilMs = 0L
+    private var lastPlayingKey: String? = null
+
     // This actor never gets replaced. A cancelled child must finish before its next iteration.
     private val worker: Job = scope.launch {
         for (signal in changed) {
@@ -84,6 +91,16 @@ internal class SportsProbeQueue(
                 }
                 if (busy()) { seed(); break }
                 if (channel.key == playingChannelKey() || accountHoldReason(channel) != null) continue
+                val playingNow = playingChannelKey()
+                if (playingNow != lastPlayingKey) {
+                    lastPlayingKey = playingNow
+                    // A channel change: leave the account alone while the new stream starts.
+                    if (playingNow != null) quietUntilMs = maxOf(quietUntilMs, now() + SWITCH_QUIET_MS)
+                }
+                if (playingNow != null && now() < quietUntilMs) {
+                    while (isActive && !closed && now() < quietUntilMs && playingChannelKey() == playingNow) delay(250)
+                    continue
+                }
                 val retryTimeout = pendingRecheck[channel.key] == true
                 _results.value = _results.value + (channel.key to SportsProbeResult(SportsProbeStatus.CHECKING))
                 val timeLimit = probeTimeoutMs
@@ -131,6 +148,9 @@ internal class SportsProbeQueue(
                 // A playback or account change can race a probe that has just finished.
                 if (cancelledForPriority || accountHoldReason(channel) != null) continue
                 val observed = result.copy(checkedAtMs = result.checkedAtMs.takeIf { it > 0 } ?: now())
+                val refused = result.detail?.let { d -> d.startsWith("HTTP 4") || d.startsWith("HTTP 509") || d.startsWith("Provider rate limited") } == true
+                if (refused) android.util.Log.w("MonPlayerNet", "check refused: ${result.detail} (stream playing: ${playingChannelKey() != null})")
+                if (playingChannelKey() != null) quietUntilMs = now() + if (refused) REFUSED_QUIET_MS else BETWEEN_CHECKS_MS
                 val rechecked = pendingRecheck.remove(channel.key) != null
                 // A shortened autoplay check is not a full probe result for future pages.
                 completed[work.key] = if (budgetExpired) observed
@@ -344,5 +364,9 @@ internal class SportsProbeQueue(
     companion object {
         /** How long a picked channel waits for a cancelled check before it starts anyway. */
         const val HANDOFF_WAIT_MS = 1_000L
+        /** While a stream is playing: the gap between checks, after a channel change, and after the provider refuses one. */
+        const val BETWEEN_CHECKS_MS = 2_500L
+        const val SWITCH_QUIET_MS = 8_000L
+        const val REFUSED_QUIET_MS = 60_000L
     }
 }

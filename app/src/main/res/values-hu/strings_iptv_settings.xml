@@ -717,15 +717,6 @@
     <string name="iptv_settings_today">\"ma\"</string>
     <string name="iptv_settings_yesterday">\"tegnap\"</string>
     <string name="iptv_settings_expiry_expired">\"lejárt\"</string>
-    <string name="profile_copy_settings_live_tv_on">\"Live TV: Másolás\"</string>
-    <string name="profile_copy_settings_live_tv_off">\"Live TV: Ne másolja\"</string>
-    <string name="profile_copy_settings_live_tv_details">\"A Live TV másolja a kedvenceket, egyéni csoportokat, csoport- és csatornasorrendet, rejtett csoportokat és csatornákat, On Demand- és Sportválasztásokat, Naptárműsorokat és oldalmenü-oldalakat. A lejátszási listák, műsorújságok és Live TV-beállítások már minden profilnál megosztottak.\"</string>
-    <string name="profile_keep_matched_off">\"Párosítva tartás: Ki\"</string>
-    <string name="profile_keep_matched_on">\"Párosítva tartás: Be\"</string>
-    <string name="profile_keep_matched_details">\"Mostantól egy párosított profilon történt változás mindegyiket megváltoztatja. A név, kép, PIN, nézési előzmények, Nézés folytatása, könyvtár és emlékeztetők minden profilnál sajátok maradnak.\"</string>
-    <string name="profile_matched_with">\"Párosítva ezzel: %1$s\"</string>
-    <string name="profile_stop_matching">\"Párosítás leállítása\"</string>
-    <string name="profile_stopped_matching">\"%1$s már nincs párosítva. Megtartja a jelenlegi beállításait.\"</string>
     <string name="iptv_settings_dns">\"DNS\"</string>
     <string name="iptv_settings_dns_subtitle">\"Így találja meg az alkalmazás a szolgáltatód szervereit. Próbáld a Cloudflare-t vagy a Google-t, ha a csatornák azt mondják, a szerver nem található\"</string>
     <string name="iptv_settings_dns_dialog_subtitle">\"Nem használatos, amíg a VPN be van kapcsolva: a VPN intézi. Az otthoni szervernevek (mint a nas.local) mindig működnek.\"</string>

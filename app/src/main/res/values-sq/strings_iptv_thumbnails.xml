@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="playback_section_seek_thumbnails">Miniaturat e kërkimit</string>
-    <string name="playback_section_seek_thumbnails_desc">Foto paraprake mbi shiritin e kërkimit ndërsa kërkon</string>
     <string name="iptv_thumbs_title">Miniaturat e kërkimit</string>
     <string name="iptv_thumbs_subtitle">Shfaq një foto paraprake mbi shiritin e kërkimit ndërsa kërkon. Fotot bëhen në këtë televizor nga vetë videoja</string>
     <string name="iptv_thumbs_works_on">\"Funksionon në: filma dhe emisione në luajtësin kryesor (përfshirë lidhjet HLS të transmetuara), regjistrimet e tua, përsëritjet dhe momentet kryesore sportive, catch-up, dhe kthimin pas Live TV (buferi i pauzës).\\nCatch-up: fotot vijnë nga pjesa e ruajtur me Faster Catch-Up Skipping, ose drejt nga ofruesi për catch-up të transmetuar (HLS).\\nNuk funksionon në: torrentë, lidhje DASH, ose transmetime të mbrojtura.\"</string>

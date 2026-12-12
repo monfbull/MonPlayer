@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="player_error_decoder_message">Tento televízor nemohol prehrať toto video. Skúste iný zdroj alebo prepnite na MPV.</string>
     <string name="iptv_settings_show_on_profiles">Zobraziť na profiloch</string>
     <string name="iptv_settings_show_on_profiles_value">Zobraziť na profiloch: %1$s</string>
     <string name="iptv_settings_show_on_profiles_all">Všetky</string>

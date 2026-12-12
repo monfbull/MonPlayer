@@ -717,15 +717,6 @@
     <string name="iptv_settings_today">\"இன்று\"</string>
     <string name="iptv_settings_yesterday">\"நேற்று\"</string>
     <string name="iptv_settings_expiry_expired">\"காலாவதியானது\"</string>
-    <string name="profile_copy_settings_live_tv_on">\"Live TV: நகலெடுக்கவும்\"</string>
-    <string name="profile_copy_settings_live_tv_off">\"Live TV: நகலெடுக்க வேண்டாம்\"</string>
-    <string name="profile_copy_settings_live_tv_details">\"Live TV பிடித்தவை, தனிப்பயன் குழுக்கள், குழு மற்றும் சேனல் வரிசை, மறைக்கப்பட்ட குழுக்கள் மற்றும் சேனல்கள், On Demand மற்றும் விளையாட்டுத் தேர்வுகள், நாட்காட்டி நிகழ்ச்சிகள் மற்றும் பக்க மெனு பக்கங்களை நகலெடுக்கும். பிளேலிஸ்ட்டுகள், வழிகாட்டிகள் மற்றும் Live TV அமைப்புகள் ஏற்கனவே ஒவ்வொரு சுயவிவரத்தாலும் பகிரப்படுகின்றன.\"</string>
-    <string name="profile_keep_matched_off">\"பொருத்தத்தை வைத்திருக்கவும்: முடக்கம்\"</string>
-    <string name="profile_keep_matched_on">\"பொருத்தத்தை வைத்திருக்கவும்: இயக்கம்\"</string>
-    <string name="profile_keep_matched_details">\"இனிமேல், ஒரு பொருந்திய சுயவிவரத்தில் மாற்றம் அனைத்தையும் மாற்றும். பெயர், படம், PIN, பார்த்த வரலாறு, தொடர்ந்து பார்க்கவும், நூலகம் மற்றும் நினைவூட்டல்கள் ஒவ்வொரு சுயவிவரத்திற்கும் தனியாக இருக்கும்.\"</string>
-    <string name="profile_matched_with">\"%1$s உடன் பொருந்தியது\"</string>
-    <string name="profile_stop_matching">\"பொருத்துவதை நிறுத்தவும்\"</string>
-    <string name="profile_stopped_matching">\"%1$s இனி பொருந்தாது. அது அதன் தற்போதைய அமைப்புகளை வைத்திருக்கும்.\"</string>
     <string name="iptv_settings_dns">\"DNS\"</string>
     <string name="iptv_settings_dns_subtitle">\"செயலி உங்கள் வழங்குநரின் சேவையகங்களை எப்படிக் கண்டறிகிறது. சேவையகத்தைக் கண்டறிய முடியவில்லை என சேனல்கள் கூறினால் Cloudflare அல்லது Google-ஐ முயற்சிக்கவும்\"</string>
     <string name="iptv_settings_dns_dialog_subtitle">\"VPN இயக்கத்தில் இருக்கும்போது பயன்படுத்தப்படாது: VPN அதைக் கையாளும். வீட்டு சேவையகப் பெயர்கள் (nas.local போன்றவை) எப்போதும் வேலை செய்யும்.\"</string>

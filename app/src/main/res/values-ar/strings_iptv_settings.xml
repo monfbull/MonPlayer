@@ -691,15 +691,6 @@
     <string name="iptv_settings_today">"اليوم"</string>
     <string name="iptv_settings_yesterday">"أمس"</string>
     <string name="iptv_settings_expiry_expired">"منتهية"</string>
-    <string name="profile_copy_settings_live_tv_on">"Live TV: نسخ"</string>
-    <string name="profile_copy_settings_live_tv_off">"Live TV: عدم النسخ"</string>
-    <string name="profile_copy_settings_live_tv_details">"ينسخ Live TV المفضلة والمجموعات المخصصة وترتيب المجموعات والقنوات والمجموعات والقنوات المخفية واختيارات On Demand والرياضة وبرامج التقويم وصفحات القائمة الجانبية. قوائم التشغيل والأدلة وإعدادات Live TV مشتركة أصلًا بين كل الملفات الشخصية."</string>
-    <string name="profile_keep_matched_off">"إبقاء متطابقة: متوقف"</string>
-    <string name="profile_keep_matched_on">"إبقاء متطابقة: مفعّل"</string>
-    <string name="profile_keep_matched_details">"من الآن، أي تغيير في ملف شخصي مرتبط يغيّرها كلها. الاسم والصورة وPIN وسجل المشاهدة ومتابعة المشاهدة والمكتبة والتذكيرات تبقى خاصة بكل ملف."</string>
-    <string name="profile_matched_with">"مرتبط بـ %1$s"</string>
-    <string name="profile_stop_matching">"إيقاف الربط"</string>
-    <string name="profile_stopped_matching">"لم يعد %1$s مرتبطًا. يحتفظ بإعداداته الحالية."</string>
     <string name="iptv_settings_dns">"DNS"</string>
     <string name="iptv_settings_dns_subtitle">"كيف يجد التطبيق خوادم مزوّدك. جرّب Cloudflare أو Google إن قالت القنوات إن الخادم غير موجود"</string>
     <string name="iptv_settings_dns_dialog_subtitle">"لا يُستخدم عند تشغيل VPN: الـ VPN يتولى ذلك. أسماء الخوادم المنزلية (مثل nas.local) تعمل دائمًا."</string>

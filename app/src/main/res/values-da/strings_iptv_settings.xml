@@ -717,15 +717,6 @@
     <string name="iptv_settings_today">\"i dag\"</string>
     <string name="iptv_settings_yesterday">\"i går\"</string>
     <string name="iptv_settings_expiry_expired">\"udløbet\"</string>
-    <string name="profile_copy_settings_live_tv_on">\"Live TV: Kopiér\"</string>
-    <string name="profile_copy_settings_live_tv_off">\"Live TV: Kopiér ikke\"</string>
-    <string name="profile_copy_settings_live_tv_details">\"Live TV kopierer favoritter, egne grupper, gruppe- og kanalrækkefølge, skjulte grupper og kanaler, On Demand- og Sport-valg, Kalender-serier og sidemenu-sider. Playlister, guider og Live TV-indstillinger deles allerede af alle profiler.\"</string>
-    <string name="profile_keep_matched_off">\"Behold matchet: Fra\"</string>
-    <string name="profile_keep_matched_on">\"Behold matchet: Til\"</string>
-    <string name="profile_keep_matched_details">\"Fra nu af ændrer en ændring på én matchet profil dem alle. Navn, billede, PIN, sehistorik, Fortsæt med at se, bibliotek og påmindelser forbliver hver profils egne.\"</string>
-    <string name="profile_matched_with">\"Matchet med %1$s\"</string>
-    <string name="profile_stop_matching">\"Stop matching\"</string>
-    <string name="profile_stopped_matching">\"%1$s er ikke længere matchet. Den beholder sine nuværende indstillinger.\"</string>
     <string name="iptv_settings_dns">\"DNS\"</string>
     <string name="iptv_settings_dns_subtitle">\"Hvordan appen finder udbyderens servere. Prøv Cloudflare eller Google, hvis kanaler siger, at serveren ikke kan findes\"</string>
     <string name="iptv_settings_dns_dialog_subtitle">\"Bruges ikke, mens VPN er slået til: VPN håndterer det. Navne på hjemmeservere (som nas.local) virker altid.\"</string>

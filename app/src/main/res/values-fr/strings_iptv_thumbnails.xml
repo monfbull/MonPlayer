@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="playback_section_seek_thumbnails">"Miniatures de navigation"</string>
-    <string name="playback_section_seek_thumbnails_desc">"Des images d’aperçu au-dessus de la barre de progression pendant la navigation"</string>
     <string name="iptv_thumbs_title">"Miniatures de navigation"</string>
     <string name="iptv_thumbs_subtitle">"Affiche une image d’aperçu au-dessus de la barre de progression pendant la navigation. Les images sont créées sur ce téléviseur à partir de la vidéo elle-même"</string>
     <string name="iptv_thumbs_works_on">"Fonctionne avec : les films et séries du lecteur principal (y compris les liens HLS en streaming), vos enregistrements, les replays et résumés sportifs, le replay et le retour en arrière en direct (tampon de pause).\nReplay : les images viennent de la partie enregistrée avec « Avance rapide en replay », ou directement du fournisseur pour le replay en streaming (HLS).\nNe fonctionne pas avec : les torrents, les liens DASH ou les flux protégés."</string>

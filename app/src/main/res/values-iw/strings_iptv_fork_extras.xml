@@ -4,8 +4,6 @@
     <string name="iptv_rec_rename">שינוי שם</string>
     <string name="iptv_rec_rename_hint">שם ההקלטה</string>
     <string name="iptv_rec_rename_saving">שומר…</string>
-    <string name="playback_buffer_adaptive">מגבלת מאגר אדפטיבית (ניסיוני)</string>
-    <string name="playback_buffer_adaptive_sub">הפחתת כמות ההורדה מראש של ExoPlayer במהלך סרטים ופרקים כשהזיכרון נמוך. חל בפעם הבאה שפותחים ניגון.</string>
     <string name="livetv_guide_filters">מסנני ערוצים</string>
     <string name="livetv_guide_filtered">מסונן</string>
     <string name="livetv_guide_filter_language">שפה</string>
@@ -33,8 +31,4 @@
     <string name="iptv_recording_optimization_note">דחיסת הקלטות גמורות חדשות במכשיר זה או ב־USB ל־HEVC. בחירה זו נשארת במכשיר זה. חלק מפרטי התמונה עלולים ללכת לאיבוד. פועל כשהאפליקציה פתוחה והניגון מופסק. המסך נשאר ער במהלך ההמרה. דורש מקודד חומרה נתמך ומקום פנוי זמני. המקור נשמר אם ההמרה לא נתמכת או לא חוסכת מקום. הקלטות מתיקייה משותפת נשארות בפורמט המקורי שלהן.</string>
     <string name="iptv_recording_optimization_cancel">ביטול המרת HEVC</string>
     <string name="iptv_recording_optimization_heading">אופטימיזציה של הקלטות</string>
-    <string name="main_settings_search_title">חיפוש הגדרות</string>
-    <string name="main_settings_search_hint">הזנת שם הגדרה או מילת מפתח</string>
-    <string name="main_settings_search_submit">חיפוש</string>
-    <string name="main_settings_search_empty">לא נמצאו הגדרות.</string>
 </resources>

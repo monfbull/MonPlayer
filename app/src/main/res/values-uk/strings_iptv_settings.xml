@@ -691,15 +691,6 @@
     <string name="iptv_settings_today">"сьогодні"</string>
     <string name="iptv_settings_yesterday">"учора"</string>
     <string name="iptv_settings_expiry_expired">"термін минув"</string>
-    <string name="profile_copy_settings_live_tv_on">"Live TV: копіювати"</string>
-    <string name="profile_copy_settings_live_tv_off">"Live TV: не копіювати"</string>
-    <string name="profile_copy_settings_live_tv_details">"Live TV копіює обране, власні групи, порядок груп і каналів, приховані групи й канали, вибір у On Demand і Спорті, передачі Календаря й сторінки бічного меню. Плейлисти, телегіди й налаштування Live TV і так спільні для всіх профілів."</string>
-    <string name="profile_keep_matched_off">"Тримати однаковими: вимк."</string>
-    <string name="profile_keep_matched_on">"Тримати однаковими: увімк."</string>
-    <string name="profile_keep_matched_details">"Відтепер зміна в одному пов’язаному профілі змінює всі. Ім’я, зображення, PIN, історія переглядів, «Продовжити перегляд», бібліотека й нагадування лишаються свої в кожного профілю."</string>
-    <string name="profile_matched_with">"Пов’язано з %1$s"</string>
-    <string name="profile_stop_matching">"Розв’язати"</string>
-    <string name="profile_stopped_matching">"%1$s більше не пов’язаний і зберігає поточні налаштування."</string>
     <string name="iptv_settings_dns">"DNS"</string>
     <string name="iptv_settings_dns_subtitle">"Як застосунок знаходить сервери провайдера. Спробуйте Cloudflare або Google, якщо канали пишуть, що сервер не знайдено"</string>
     <string name="iptv_settings_dns_dialog_subtitle">"Не використовується, коли ввімкнено VPN: цим займається VPN. Назви домашніх серверів (як nas.local) працюють завжди."</string>

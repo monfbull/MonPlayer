@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="playback_section_seek_thumbnails">Miniaturas de Procura</string>
-    <string name="playback_section_seek_thumbnails_desc">Imagens de pré-visualização acima da barra de procura enquanto procura</string>
     <string name="iptv_thumbs_title">Miniaturas de Procura</string>
     <string name="iptv_thumbs_subtitle">Mostra uma imagem de pré-visualização acima da barra de procura enquanto procura. As imagens são criadas nesta TV a partir do próprio vídeo</string>
     <string name="iptv_thumbs_works_on">\"Funciona em: filmes e programas no leitor principal (incluindo links HLS transmitidos), as suas gravações, repetições e destaques desportivos, catch-up e recuar no Live TV (o buffer de pausa).\\nCatch-up: as imagens vêm da parte guardada com o Faster Catch-Up Skipping, ou diretamente do fornecedor no catch-up transmitido (HLS).\\nNão funciona em: torrents, links DASH ou streams protegidos.\"</string>

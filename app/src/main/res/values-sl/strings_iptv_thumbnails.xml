@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="playback_section_seek_thumbnails">Sličice za iskanje</string>
-    <string name="playback_section_seek_thumbnails_desc">Slike za predogled nad vrstico za iskanje med iskanjem</string>
     <string name="iptv_thumbs_title">Sličice za iskanje</string>
     <string name="iptv_thumbs_subtitle">Prikaže sliko za predogled nad vrstico za iskanje med iskanjem. Slike se izdelajo na tem TV-ju iz samega videa</string>
     <string name="iptv_thumbs_works_on">\"Deluje za: filme in oddaje v glavnem predvajalniku (vključno s pretakanimi povezavami HLS), vaše posnetke, ponovitve tekem in najboljše trenutke, ogled nazaj in previjanje Live TV (medpomnilnik premora).\\nOgled nazaj: slike prihajajo iz dela, shranjenega s Faster Catch-Up Skipping, ali neposredno od ponudnika pri pretakanem (HLS) ogledu nazaj.\\nNe deluje za: torente, povezave DASH ali zaščitene pretoke.\"</string>

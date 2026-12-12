@@ -691,15 +691,6 @@
     <string name="iptv_settings_today">"今天"</string>
     <string name="iptv_settings_yesterday">"昨天"</string>
     <string name="iptv_settings_expiry_expired">"已过期"</string>
-    <string name="profile_copy_settings_live_tv_on">"Live TV：复制"</string>
-    <string name="profile_copy_settings_live_tv_off">"Live TV：不复制"</string>
-    <string name="profile_copy_settings_live_tv_details">"Live TV 会复制收藏、自定义分组、分组和频道顺序、隐藏的分组和频道、On Demand 和体育选择、日历节目以及侧边菜单页面。播放列表、节目指南和 Live TV 设置本来就由所有个人资料共享。"</string>
-    <string name="profile_keep_matched_off">"保持一致：关"</string>
-    <string name="profile_keep_matched_on">"保持一致：开"</string>
-    <string name="profile_keep_matched_details">"从现在起，对一个已关联的个人资料所做的更改会应用到所有个人资料。名称、头像、PIN、观看记录、继续观看、媒体库和提醒仍各自独立。"</string>
-    <string name="profile_matched_with">"已与 %1$s 关联"</string>
-    <string name="profile_stop_matching">"停止关联"</string>
-    <string name="profile_stopped_matching">"%1$s 已不再关联，保留当前设置。"</string>
     <string name="iptv_settings_dns">"DNS"</string>
     <string name="iptv_settings_dns_subtitle">"应用查找提供商服务器的方式。如果频道提示找不到服务器，请尝试 Cloudflare 或 Google"</string>
     <string name="iptv_settings_dns_dialog_subtitle">"VPN 开启时不使用：由 VPN 处理。家庭服务器名称（如 nas.local）始终可用。"</string>

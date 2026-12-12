@@ -4,8 +4,6 @@
     <string name="iptv_rec_rename">重新命名</string>
     <string name="iptv_rec_rename_hint">錄製名稱</string>
     <string name="iptv_rec_rename_saving">儲存中…</string>
-    <string name="playback_buffer_adaptive">自適應緩衝上限（實驗性）</string>
-    <string name="playback_buffer_adaptive_sub">在記憶體不足時，減少 ExoPlayer 在電影和劇集播放期間提前下載的量。下次開啟播放時生效。</string>
     <string name="livetv_guide_filters">頻道篩選</string>
     <string name="livetv_guide_filtered">已篩選</string>
     <string name="livetv_guide_filter_language">語言</string>
@@ -33,8 +31,4 @@
     <string name="iptv_recording_optimization_note">將此裝置或 USB 上新完成的錄製壓縮為 HEVC。此選擇保留在此裝置上。可能會丟失一些畫面細節。在應用程式開啟且播放停止時執行。轉換期間螢幕保持喚醒。需要支援的硬體編碼器和臨時可用空間。如果轉換不受支援或不能節省空間，則保留原件。共享資料夾中的錄製保持原始格式。</string>
     <string name="iptv_recording_optimization_cancel">取消 HEVC 轉換</string>
     <string name="iptv_recording_optimization_heading">錄影最佳化</string>
-    <string name="main_settings_search_title">搜尋設定</string>
-    <string name="main_settings_search_hint">輸入設定名稱或關鍵詞</string>
-    <string name="main_settings_search_submit">搜尋</string>
-    <string name="main_settings_search_empty">找不到設定。</string>
 </resources>

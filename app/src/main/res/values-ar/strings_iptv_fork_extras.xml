@@ -4,8 +4,6 @@
     <string name="iptv_rec_rename">إعادة تسمية</string>
     <string name="iptv_rec_rename_hint">اسم التسجيل</string>
     <string name="iptv_rec_rename_saving">جارٍ الحفظ…</string>
-    <string name="playback_buffer_adaptive">حد المخزن التكيّفي (تجريبي)</string>
-    <string name="playback_buffer_adaptive_sub">قلّل مقدار ما ينزّله ExoPlayer مسبقًا أثناء الأفلام والحلقات عند انخفاض الذاكرة. ينطبق في المرة التالية التي تفتح فيها التشغيل.</string>
     <string name="livetv_guide_filters">فلاتر القنوات</string>
     <string name="livetv_guide_filtered">مُصفّى</string>
     <string name="livetv_guide_filter_language">اللغة</string>
@@ -33,8 +31,4 @@
     <string name="iptv_recording_optimization_note">ضغط التسجيلات المنتهية الجديدة على هذا الجهاز أو USB إلى HEVC. يبقى هذا الاختيار على هذا الجهاز. قد تُفقد بعض تفاصيل الصورة. يعمل أثناء فتح التطبيق وتوقف التشغيل. تبقى الشاشة مستيقظة أثناء التحويل. يتطلب مشفّر أجهزة مدعومًا ومساحة حرة مؤقتة. يُحتفظ بالأصل إذا كان التحويل غير مدعوم أو لا يوفّر مساحة. تسجيلات المجلد المشترك تبقى بتنسيقها الأصلي.</string>
     <string name="iptv_recording_optimization_cancel">إلغاء تحويل HEVC</string>
     <string name="iptv_recording_optimization_heading">تحسين التسجيلات</string>
-    <string name="main_settings_search_title">البحث في الإعدادات</string>
-    <string name="main_settings_search_hint">أدخل اسم إعداد أو كلمة مفتاحية</string>
-    <string name="main_settings_search_submit">بحث</string>
-    <string name="main_settings_search_empty">لم يتم العثور على إعدادات.</string>
 </resources>

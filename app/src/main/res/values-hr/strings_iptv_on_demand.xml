@@ -162,8 +162,6 @@
     <string name="iptv_od_unhide">Prikaži ponovno</string>
     <string name="iptv_od_groups">Grupe</string>
     <string name="iptv_od_hide">Sakrij</string>
-    <string name="stream_notice_addons_retrying">Dodaci nisu odgovorili, pa je prikazan samo On Demand. Ponovni pokušaj…</string>
-    <string name="stream_notice_addons_failed">Dodaci nisu odgovorili, pa je prikazan samo On Demand. Pritisnite Osvježi za ponovni pokušaj.</string>
     <string name="iptv_od_network_folder_hint">Koristi svoju mrežnu mapu za preuzimanja. Postavi je pod Live TV → Snimke.</string>
     <string name="iptv_od_err_network_folder">Ponovno poveži mrežnu mapu korištenu za ovo preuzimanje.</string>
     <string name="iptv_od_move_to">Premjesti u</string>

@@ -691,15 +691,6 @@
     <string name="iptv_settings_today">"dnes"</string>
     <string name="iptv_settings_yesterday">"včera"</string>
     <string name="iptv_settings_expiry_expired">"vypršelo"</string>
-    <string name="profile_copy_settings_live_tv_on">"Live TV: kopírovat"</string>
-    <string name="profile_copy_settings_live_tv_off">"Live TV: nekopírovat"</string>
-    <string name="profile_copy_settings_live_tv_details">"Live TV kopíruje oblíbené, vlastní skupiny, pořadí skupin a kanálů, skryté skupiny a kanály, volby On Demand a Sportu, pořady Kalendáře a stránky postranní nabídky. Playlisty, průvodci a nastavení Live TV už sdílí všechny profily."</string>
-    <string name="profile_keep_matched_off">"Udržet sladěné: vypnuto"</string>
-    <string name="profile_keep_matched_on">"Udržet sladěné: zapnuto"</string>
-    <string name="profile_keep_matched_details">"Od teď změna v jednom sladěném profilu změní všechny. Jméno, obrázek, PIN, historie sledování, Pokračovat ve sledování, knihovna a připomenutí zůstávají každému profilu vlastní."</string>
-    <string name="profile_matched_with">"Sladěno s %1$s"</string>
-    <string name="profile_stop_matching">"Zrušit sladění"</string>
-    <string name="profile_stopped_matching">"%1$s už není sladěn. Ponechá si současná nastavení."</string>
     <string name="iptv_settings_dns">"DNS"</string>
     <string name="iptv_settings_dns_subtitle">"Jak aplikace hledá servery vašeho poskytovatele. Pokud kanály hlásí, že server nelze najít, zkuste Cloudflare nebo Google"</string>
     <string name="iptv_settings_dns_dialog_subtitle">"Nepoužívá se, když je zapnutá VPN: tu obstará VPN. Domácí názvy serverů (např. nas.local) fungují vždy."</string>

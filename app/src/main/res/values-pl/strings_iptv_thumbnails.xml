@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="playback_section_seek_thumbnails">"Miniatury przy przewijaniu"</string>
-    <string name="playback_section_seek_thumbnails_desc">"Podglądy nad paskiem przewijania podczas przewijania"</string>
     <string name="iptv_thumbs_title">"Miniatury przy przewijaniu"</string>
     <string name="iptv_thumbs_subtitle">"Pokazuje podgląd nad paskiem przewijania podczas przewijania. Obrazy są tworzone na tym telewizorze z samego wideo"</string>
     <string name="iptv_thumbs_works_on">"Działa przy: filmach i serialach w głównym odtwarzaczu (także strumieniowanych linkach HLS), twoich nagraniach, powtórkach i skrótach sportowych, catch-up i cofaniu telewizji na żywo (bufor pauzy).\nCatch-up: obrazy pochodzą z części zapisanej przez „Szybsze przewijanie w catch-up” albo bezpośrednio od dostawcy przy strumieniowanym (HLS) catch-up.\nNie działa przy: torrentach, linkach DASH ani zabezpieczonych strumieniach."</string>

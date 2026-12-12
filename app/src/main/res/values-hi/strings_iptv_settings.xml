@@ -717,15 +717,6 @@
     <string name="iptv_settings_today">\"आज\"</string>
     <string name="iptv_settings_yesterday">\"कल\"</string>
     <string name="iptv_settings_expiry_expired">\"समाप्त\"</string>
-    <string name="profile_copy_settings_live_tv_on">\"Live TV: कॉपी\"</string>
-    <string name="profile_copy_settings_live_tv_off">\"Live TV: कॉपी न करें\"</string>
-    <string name="profile_copy_settings_live_tv_details">\"Live TV पसंदीदा, कस्टम ग्रुप, ग्रुप और चैनल क्रम, छिपे ग्रुप और चैनल, On Demand और स्पोर्ट्स विकल्प, कैलेंडर शो और साइड-मेनू पेज कॉपी करता है। प्लेलिस्ट, गाइड और Live TV सेटिंग्स पहले से हर प्रोफ़ाइल द्वारा साझा की जाती हैं।\"</string>
-    <string name="profile_keep_matched_off">\"मेल खाया रखें: बंद\"</string>
-    <string name="profile_keep_matched_on">\"मेल खाया रखें: चालू\"</string>
-    <string name="profile_keep_matched_details">\"अब से, एक मेल खाई प्रोफ़ाइल पर किया गया बदलाव सभी को बदलता है। नाम, चित्र, पिन, वॉच हिस्ट्री, देखना जारी रखें, लाइब्रेरी और रिमाइंडर हर प्रोफ़ाइल के अपने रहते हैं।\"</string>
-    <string name="profile_matched_with">\"%1$s के साथ मेल खाया\"</string>
-    <string name="profile_stop_matching">\"मिलान रोकें\"</string>
-    <string name="profile_stopped_matching">\"%1$s अब मेल नहीं खाता। यह अपनी वर्तमान सेटिंग्स रखता है।\"</string>
     <string name="iptv_settings_dns">\"DNS\"</string>
     <string name="iptv_settings_dns_subtitle">\"ऐप आपके प्रदाता के सर्वर कैसे खोजता है। अगर चैनल कहें कि सर्वर नहीं मिला तो Cloudflare या Google आज़माएँ\"</string>
     <string name="iptv_settings_dns_dialog_subtitle">\"VPN चालू होने पर उपयोग नहीं होता: VPN इसे संभालता है। होम सर्वर नाम (जैसे nas.local) हमेशा काम करते हैं।\"</string>

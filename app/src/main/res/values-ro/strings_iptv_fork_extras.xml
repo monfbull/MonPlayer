@@ -4,8 +4,6 @@
     <string name="iptv_rec_rename">Redenumește</string>
     <string name="iptv_rec_rename_hint">Numele înregistrării</string>
     <string name="iptv_rec_rename_saving">Se salvează…</string>
-    <string name="playback_buffer_adaptive">Limită adaptivă de buffer (experimental)</string>
-    <string name="playback_buffer_adaptive_sub">Reduce cât descarcă ExoPlayer în avans în timpul filmelor și episoadelor când memoria este puțină. Se aplică data viitoare când deschizi redarea.</string>
     <string name="livetv_guide_filters">Filtre de canale</string>
     <string name="livetv_guide_filtered">Filtrat</string>
     <string name="livetv_guide_filter_language">Limbă</string>
@@ -33,8 +31,4 @@
     <string name="iptv_recording_optimization_note">Comprimă înregistrările noi terminate de pe acest dispozitiv sau USB în HEVC. Această alegere rămâne pe acest dispozitiv. Se poate pierde o parte din detaliul imaginii. Rulează cât timp aplicația este deschisă și redarea este oprită. Ecranul rămâne treaz în timpul conversiei. Necesită un codor hardware suportat și spațiu liber temporar. Originalul se păstrează dacă conversia nu este suportată sau nu economisește spațiu. Înregistrările din folderul partajat rămân în formatul lor original.</string>
     <string name="iptv_recording_optimization_cancel">Anulează conversia HEVC</string>
     <string name="iptv_recording_optimization_heading">Optimizarea înregistrărilor</string>
-    <string name="main_settings_search_title">Caută în setări</string>
-    <string name="main_settings_search_hint">Introdu numele unei setări sau un cuvânt-cheie</string>
-    <string name="main_settings_search_submit">Căutare</string>
-    <string name="main_settings_search_empty">Nu s-au găsit setări.</string>
 </resources>

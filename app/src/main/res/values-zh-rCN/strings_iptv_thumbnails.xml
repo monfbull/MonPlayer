@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="playback_section_seek_thumbnails">"拖动预览图"</string>
-    <string name="playback_section_seek_thumbnails_desc">"拖动进度条时在上方显示预览图"</string>
     <string name="iptv_thumbs_title">"拖动预览图"</string>
     <string name="iptv_thumbs_subtitle">"拖动时在进度条上方显示预览图。预览图由这台电视根据视频本身生成"</string>
     <string name="iptv_thumbs_works_on">"适用于：主播放器中的电影和节目（包括 HLS 流链接）、你的录制、体育回放和集锦、回看，以及倒回 Live TV（暂停缓冲）。\n回看：预览图来自“更快的回看跳转”保存的部分，或对于流式（HLS）回看直接来自提供商。\n不适用于：种子、DASH 链接或受保护的流。"</string>

@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="playback_section_seek_thumbnails">"Миниатюры при перемотке"</string>
-    <string name="playback_section_seek_thumbnails_desc">"Кадры предпросмотра над полосой перемотки во время перемотки"</string>
     <string name="iptv_thumbs_title">"Миниатюры при перемотке"</string>
     <string name="iptv_thumbs_subtitle">"Показывает кадр предпросмотра над полосой перемотки во время перемотки. Кадры создаются на этом телевизоре из самого видео"</string>
     <string name="iptv_thumbs_works_on">"Работает с: фильмами и сериалами в основном плеере (включая потоковые ссылки HLS), вашими записями, спортивными повторами и обзорами, catch-up и перемоткой прямого эфира (буфер паузы).\nCatch-up: кадры берутся из части, сохранённой функцией «Быстрая перемотка в catch-up», или прямо у провайдера для потокового (HLS) catch-up.\nНе работает с: торрентами, ссылками DASH и защищёнными потоками."</string>

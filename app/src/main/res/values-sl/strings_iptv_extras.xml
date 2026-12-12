@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="player_error_decoder_message">Ta televizor tega videa ni mogel predvajati. Poskusite z drugim virom ali preklopite na MPV.</string>
     <string name="iptv_settings_show_on_profiles">Prikažite na profilih</string>
     <string name="iptv_settings_show_on_profiles_value">Prikažite na profilih: %1$s</string>
     <string name="iptv_settings_show_on_profiles_all">Vse</string>

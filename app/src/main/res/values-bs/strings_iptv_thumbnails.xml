@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="playback_section_seek_thumbnails">Sličice za premotavanje</string>
-    <string name="playback_section_seek_thumbnails_desc">Slike pregleda iznad trake za premotavanje dok premotavate</string>
     <string name="iptv_thumbs_title">Sličice za premotavanje</string>
     <string name="iptv_thumbs_subtitle">Prikazuje sliku pregleda iznad trake za premotavanje dok premotavate. Slike se prave na ovom TV-u iz samog videa</string>
     <string name="iptv_thumbs_works_on">\"Radi na: filmovi i emisije u glavnom plejeru (uključujući streamovane HLS linkove), Vaši snimci, sportske reprize i istaknuti trenuci, catch-up i premotavanje Live TV-a unazad (bafer pauze).\\nCatch-up: slike dolaze iz dijela spremljenog s Faster Catch-Up Skipping, ili direktno od provajdera za streamovani (HLS) catch-up.\\nNe radi na: torenti, DASH linkovi ili zaštićeni streamovi.\"</string>

@@ -4,8 +4,6 @@
     <string name="iptv_rec_rename">नाम बदलें</string>
     <string name="iptv_rec_rename_hint">रिकॉर्डिंग नाम</string>
     <string name="iptv_rec_rename_saving">सेव हो रहा है…</string>
-    <string name="playback_buffer_adaptive">एडैप्टिव बफर सीमा (प्रयोगात्मक)</string>
-    <string name="playback_buffer_adaptive_sub">मेमोरी कम होने पर फ़िल्मों और एपिसोड के दौरान ExoPlayer कितना पहले डाउनलोड करता है, इसे कम करें। अगली बार प्लेबैक खोलने पर लागू होता है।</string>
     <string name="livetv_guide_filters">चैनल फ़िल्टर</string>
     <string name="livetv_guide_filtered">फ़िल्टर किया गया</string>
     <string name="livetv_guide_filter_language">भाषा</string>
@@ -33,8 +31,4 @@
     <string name="iptv_recording_optimization_note">इस डिवाइस या USB पर नई पूरी हुई रिकॉर्डिंग को HEVC में कंप्रेस करें। यह पसंद इसी डिवाइस पर रहती है। कुछ चित्र विवरण खो सकता है। ऐप खुला होने और प्लेबैक बंद होने पर चलता है। रूपांतरण के दौरान स्क्रीन जागती रहती है। समर्थित हार्डवेयर एनकोडर और अस्थायी खाली जगह ज़रूरी है। रूपांतरण असमर्थित हो या जगह न बचे तो मूल रखा जाता है। साझा फ़ोल्डर की रिकॉर्डिंग अपने मूल फ़ॉर्मेट में रहती हैं।</string>
     <string name="iptv_recording_optimization_cancel">HEVC रूपांतरण रद्द करें</string>
     <string name="iptv_recording_optimization_heading">रिकॉर्डिंग अनुकूलन</string>
-    <string name="main_settings_search_title">सेटिंग्स खोजें</string>
-    <string name="main_settings_search_hint">सेटिंग का नाम या कीवर्ड डालें</string>
-    <string name="main_settings_search_submit">खोज</string>
-    <string name="main_settings_search_empty">कोई सेटिंग नहीं मिली।</string>
 </resources>

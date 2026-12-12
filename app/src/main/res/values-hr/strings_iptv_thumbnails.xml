@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="playback_section_seek_thumbnails">Sličice za traženje</string>
-    <string name="playback_section_seek_thumbnails_desc">Slike pregleda iznad trake za traženje dok tražiš</string>
     <string name="iptv_thumbs_title">Sličice za traženje</string>
     <string name="iptv_thumbs_subtitle">Prikazuje sliku pregleda iznad trake za traženje dok tražiš. Slike se izrađuju na ovom TV-u iz samog videa</string>
     <string name="iptv_thumbs_works_on">\"Radi na: filmovima i emisijama u glavnom Playeru (uključujući streamane HLS poveznice), tvojim snimkama, sportskim ponavljanjima i sažecima, Sustigni i premotavanju Live TV-a (međuspremnik pauze).\\nSustigni: slike dolaze iz dijela spremljenog s Faster Catch-Up Skipping ili izravno od davatelja za streamani (HLS) Sustigni.\\nNe radi na: torrentima, DASH poveznicama ili zaštićenim streamovima.\"</string>

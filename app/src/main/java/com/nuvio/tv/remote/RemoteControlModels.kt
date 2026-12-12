@@ -60,7 +60,6 @@ data class RemoteConfiguration(
 
 enum class RemoteMutationResult { SAVED, UNCHANGED, STALE, INVALID, FAILED }
 enum class RemoteStoreError { LOAD_FAILED, SAVE_FAILED }
-enum class RemoteCaptureIssue { AMBIGUOUS, UNSUPPORTED }
 data class RemoteControlState(
     val configuration: RemoteConfiguration = RemoteConfiguration(),
     val loading: Boolean = true,

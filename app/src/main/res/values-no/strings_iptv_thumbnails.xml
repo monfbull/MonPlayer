@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="playback_section_seek_thumbnails">Søkeminiatyrer</string>
-    <string name="playback_section_seek_thumbnails_desc">Forhåndsvisningsbilder over søkefeltet mens du søker</string>
     <string name="iptv_thumbs_title">Søkeminiatyrer</string>
     <string name="iptv_thumbs_subtitle">Viser et forhåndsvisningsbilde over søkefeltet mens du søker. Bilder lages på denne TV-en fra selve videoen</string>
     <string name="iptv_thumbs_works_on">\"Fungerer på: filmer og serier i hovedspilleren (inkludert strømmede HLS-lenker), opptakene dine, sportsrepriser og høydepunkter, catch-up og tilbakespoling av Live TV (pausebufferen).\\nCatch-up: bilder kommer fra delen som er lagret med Raskere catch-up-hopping, eller rett fra leverandøren for strømmet (HLS) catch-up.\\nFungerer ikke på: torrenter, DASH-lenker eller beskyttede strømmer.\"</string>

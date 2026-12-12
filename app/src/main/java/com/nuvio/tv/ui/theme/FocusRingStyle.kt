@@ -27,7 +27,6 @@ class NuvioFocusRingStyle internal constructor(
     }
 }
 
-fun ThemeColorPalette.accentBrush(): Brush = createThemeBrush(accentGradient)
 
 internal fun createThemeBrush(colors: List<Color>): Brush {
     return if (colors.size == 1) {

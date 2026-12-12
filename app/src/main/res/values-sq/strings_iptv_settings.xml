@@ -717,15 +717,6 @@
     <string name="iptv_settings_today">\"sot\"</string>
     <string name="iptv_settings_yesterday">\"dje\"</string>
     <string name="iptv_settings_expiry_expired">\"skaduar\"</string>
-    <string name="profile_copy_settings_live_tv_on">\"Live TV: Kopjo\"</string>
-    <string name="profile_copy_settings_live_tv_off">\"Live TV: Mos kopjo\"</string>
-    <string name="profile_copy_settings_live_tv_details">\"Live TV kopjon të preferuarat, grupet e personalizuara, renditjen e grupeve dhe kanaleve, grupet dhe kanalet e fshehura, zgjedhjet On Demand dhe Sports, emisionet e Kalendarit dhe faqet e menusë anësore. Listat e kanaleve, udhëzuesit dhe cilësimet Live TV ndahen tashmë nga çdo profil.\"</string>
-    <string name="profile_keep_matched_off">\"Mbaji të përputhura: Joaktiv\"</string>
-    <string name="profile_keep_matched_on">\"Mbaji të përputhura: Aktiv\"</string>
-    <string name="profile_keep_matched_details">\"Nga tani, një ndryshim në një profil të përputhur i ndryshon të gjitha. Emri, fotoja, PIN-i, historiku i shikimit, Vazhdo shikimin, biblioteka dhe kujtesat mbeten të secilit profil.\"</string>
-    <string name="profile_matched_with">\"I përputhur me %1$s\"</string>
-    <string name="profile_stop_matching">\"Ndalo përputhjen\"</string>
-    <string name="profile_stopped_matching">\"%1$s nuk është më i përputhur. I mban cilësimet e veta aktuale.\"</string>
     <string name="iptv_settings_dns">\"DNS\"</string>
     <string name="iptv_settings_dns_subtitle">\"Si i gjen aplikacioni serverët e ofruesit tënd. Provo Cloudflare ose Google nëse kanalet thonë se serveri nuk gjendet\"</string>
     <string name="iptv_settings_dns_dialog_subtitle">\"Nuk përdoret kur VPN është aktive: VPN e trajton atë. Emrat e serverëve të shtëpisë (si nas.local) funksionojnë gjithmonë.\"</string>

@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="playback_section_seek_thumbnails">Miniaturi la derulare</string>
-    <string name="playback_section_seek_thumbnails_desc">Imagini de previzualizare deasupra barei de derulare cât timp derulezi</string>
     <string name="iptv_thumbs_title">Miniaturi la derulare</string>
     <string name="iptv_thumbs_subtitle">Arată o imagine de previzualizare deasupra barei de derulare cât timp derulezi. Imaginile sunt create pe acest televizor, din video în sine</string>
     <string name="iptv_thumbs_works_on">\"Funcționează pe: filme și emisiuni în playerul principal (inclusiv linkuri HLS transmise în flux), înregistrările tale, reluări și rezumate sportive, catch-up și derularea înapoi a Live TV (bufferul de pauză).\\nCatch-up: imaginile provin din partea salvată cu Faster Catch-Up Skipping sau direct de la furnizor pentru catch-up transmis în flux (HLS).\\nNu funcționează pe: torrente, linkuri DASH sau fluxuri protejate.\"</string>

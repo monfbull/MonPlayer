@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="playback_section_seek_thumbnails">"Sarma küçük resimleri"</string>
-    <string name="playback_section_seek_thumbnails_desc">"Sararken arama çubuğunun üstünde önizleme resimleri"</string>
     <string name="iptv_thumbs_title">"Sarma küçük resimleri"</string>
     <string name="iptv_thumbs_subtitle">"Sararken arama çubuğunun üstünde bir önizleme resmi gösterir. Resimler bu TV’de videonun kendisinden oluşturulur"</string>
     <string name="iptv_thumbs_works_on">"Çalıştığı yerler: ana oynatıcıdaki filmler ve diziler (akış HLS bağlantıları dahil), kayıtların, spor tekrarları ve özetleri, catch-up ve Canlı TV’yi geri sarma (duraklatma arabelleği).\nCatch-up: resimler \"Catch-up’ta daha hızlı atlama\" ile kaydedilen kısımdan ya da akış (HLS) catch-up’ta doğrudan sağlayıcıdan gelir.\nÇalışmadığı yerler: torrentler, DASH bağlantıları veya korumalı yayınlar."</string>

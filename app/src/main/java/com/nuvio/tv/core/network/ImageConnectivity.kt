@@ -35,15 +35,6 @@ internal fun imageConnectivityChecker(context: Context): ConnectivityChecker {
     }
 }
 
-@OptIn(ExperimentalCoilApi::class)
-internal fun imageNetworkFetcherFactory(
-    callFactory: () -> Call.Factory = ::OkHttpClient,
-    cacheStrategy: () -> CacheStrategy = { CacheStrategy.DEFAULT },
-) = OkHttpNetworkFetcherFactory(
-    callFactory = callFactory,
-    cacheStrategy = cacheStrategy,
-    connectivityChecker = ::imageConnectivityChecker,
-)
 
 private fun ConnectivityManager.imageNetworkIsOnline(): Boolean {
     val network = activeNetwork

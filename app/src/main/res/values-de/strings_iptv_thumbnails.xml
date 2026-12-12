@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="playback_section_seek_thumbnails">"Vorschaubilder beim Spulen"</string>
-    <string name="playback_section_seek_thumbnails_desc">"Vorschaubilder über der Suchleiste beim Spulen"</string>
     <string name="iptv_thumbs_title">"Vorschaubilder beim Spulen"</string>
     <string name="iptv_thumbs_subtitle">"Zeigt beim Spulen ein Vorschaubild über der Suchleiste. Die Bilder werden auf diesem Fernseher aus dem Video selbst erstellt"</string>
     <string name="iptv_thumbs_works_on">"Funktioniert bei: Filmen und Serien im Haupt-Player (auch gestreamte HLS-Links), deinen Aufnahmen, Sport-Wiederholungen und Highlights, Catch-up und beim Zurückspulen von Live-TV (Pausenpuffer).\nCatch-up: Die Bilder stammen aus dem mit „Schnelleres Spulen bei Catch-up“ gespeicherten Teil oder bei gestreamtem (HLS) Catch-up direkt vom Anbieter.\nFunktioniert nicht bei: Torrents, DASH-Links oder geschützten Streams."</string>

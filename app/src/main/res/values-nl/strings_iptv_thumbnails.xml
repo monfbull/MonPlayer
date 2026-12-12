@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="playback_section_seek_thumbnails">"Voorbeeldbeelden bij spoelen"</string>
-    <string name="playback_section_seek_thumbnails_desc">"Voorbeeldbeelden boven de zoekbalk tijdens het spoelen"</string>
     <string name="iptv_thumbs_title">"Voorbeeldbeelden bij spoelen"</string>
     <string name="iptv_thumbs_subtitle">"Toont tijdens het spoelen een voorbeeldbeeld boven de zoekbalk. De beelden worden op deze tv uit de video zelf gemaakt"</string>
     <string name="iptv_thumbs_works_on">"Werkt bij: films en series in de hoofdspeler (ook gestreamde HLS-links), je opnames, sportherhalingen en hoogtepunten, catch-up en terugspoelen in live tv (de pauzebuffer).\nCatch-up: de beelden komen uit het deel dat is opgeslagen met \"Sneller spoelen bij catch-up\", of direct van de provider bij gestreamde (HLS) catch-up.\nWerkt niet bij: torrents, DASH-links of beveiligde streams."</string>

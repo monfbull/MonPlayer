@@ -1507,6 +1507,8 @@ class LiveTvPlaybackController @Inject constructor(
         var cause: Throwable? = error
         while (cause != null) {
             if (cause is androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException) {
+                // MonPlayer: the provider's own answer, for telling a real connection limit from rate limiting.
+                android.util.Log.w("MonPlayerNet", "stream refused: HTTP ${cause.responseCode} ${cause.responseMessage.orEmpty()}")
                 return when (cause.responseCode) {
                     401, 403 -> "Provider refused the stream (HTTP ${cause.responseCode}): account limit, expired, or blocked"
                     404 -> "Stream not found (HTTP 404). Try another stream format in the playlist's settings"

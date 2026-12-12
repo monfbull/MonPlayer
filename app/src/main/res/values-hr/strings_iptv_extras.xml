@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="player_error_decoder_message">Ovaj TV nije mogao reproducirati ovaj video. Pokušaj drugi izvor ili prebaci na MPV.</string>
     <string name="iptv_settings_show_on_profiles">Prikaži na profilima</string>
     <string name="iptv_settings_show_on_profiles_value">Prikaži na profilima: %1$s</string>
     <string name="iptv_settings_show_on_profiles_all">Sve</string>

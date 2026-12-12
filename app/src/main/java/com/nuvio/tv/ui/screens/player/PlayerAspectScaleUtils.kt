@@ -21,21 +21,8 @@ enum class AspectMode(@StringRes val labelResId: Int) {
     HORIZONTAL_STRETCH(R.string.player_aspect_fit_width)
 }
 
-internal fun aspectModeAppliedToExoSurface(
-    tunnelingEnabled: Boolean,
-    aspectMode: AspectMode
-): AspectMode {
-    return if (tunnelingEnabled) AspectMode.ORIGINAL else aspectMode
-}
 
-internal fun nextAspectMode(current: AspectMode): AspectMode {
-    val modes = AspectMode.entries
-    val nextIndex = (modes.indexOf(current) + 1) % modes.size
-    return modes[nextIndex]
-}
 
-internal fun aspectModeLabel(mode: AspectMode, getString: (Int) -> String): String =
-    getString(mode.labelResId)
 
 internal data class AspectScale(val scaleX: Float, val scaleY: Float)
 
@@ -84,48 +71,9 @@ internal fun libassOverlayMargins(
     )
 }
 
-/**
- * Maps a direct child's laid-out and transformed bounds into its parent's coordinate space.
- * [exo_content_frame] is a direct child of PlayerView in exo_player_view.xml.
- */
-internal fun transformedChildBoundsInParent(child: View): RectF? {
-    if (child.width <= 0 || child.height <= 0) return null
-    return RectF(0f, 0f, child.width.toFloat(), child.height.toFloat()).also { bounds ->
-        child.matrix.mapRect(bounds)
-        bounds.offset(child.left.toFloat(), child.top.toFloat())
-    }
-}
 
-internal fun aspectModeNeedsVideoAspect(mode: AspectMode): Boolean {
-    return when (mode) {
-        AspectMode.FULL_SCREEN,
-        AspectMode.STRETCH,
-        AspectMode.VERTICAL_STRETCH,
-        AspectMode.HORIZONTAL_STRETCH -> true
 
-        AspectMode.ORIGINAL,
-        AspectMode.SLIGHT_ZOOM,
-        AspectMode.CINEMA_ZOOM -> false
-    }
-}
 
-internal fun readViewAspectRatio(width: Int, height: Int): Float {
-    return if (width > 0 && height > 0) {
-        width.toFloat() / height.toFloat()
-    } else {
-        0f
-    }
-}
-
-internal fun readExoVideoAspectRatio(playerView: PlayerView): Float? {
-    val videoSize = playerView.player?.videoSize
-    return if ((videoSize?.height ?: 0) > 0) {
-        ((videoSize?.width ?: 0).toFloat() * (videoSize?.pixelWidthHeightRatio ?: 1f)) /
-            videoSize!!.height.toFloat()
-    } else {
-        null
-    }
-}
 
 internal fun resolveAspectScale(mode: AspectMode, viewAspect: Float, videoAspect: Float?): AspectScale {
     if (viewAspect <= 0f) {
@@ -184,29 +132,7 @@ internal fun resolveAspectScale(mode: AspectMode, viewAspect: Float, videoAspect
     }
 }
 
-internal fun applyExoAspectMode(playerView: PlayerView, mode: AspectMode) {
-    val contentFrame = playerView.findViewById<View>(androidx.media3.ui.R.id.exo_content_frame)
-    val surfaceView = resolveVideoSurfaceView(playerView)
-    val targetView = contentFrame ?: surfaceView ?: playerView
-    val viewAspect = readViewAspectRatio(playerView.width, playerView.height)
-    val videoAspect = readExoVideoAspectRatio(playerView)
 
-    resetAspectTransform(playerView)
-    contentFrame?.let(::resetAspectTransform)
-    surfaceView?.let(::resetAspectTransform)
-
-    applyAspectScale(targetView, mode, viewAspect, videoAspect)
-    centerTargetInPlayer(playerView, targetView)
-}
-
-internal fun applyAspectMode(playerView: PlayerView, mode: AspectMode) {
-    val targetView = resolveVideoSurfaceView(playerView) ?: playerView
-    val viewAspect = readViewAspectRatio(playerView.width, playerView.height)
-    val videoAspect = readExoVideoAspectRatio(playerView)
-    resetAspectTransform(playerView)
-
-    applyAspectScale(targetView, mode, viewAspect, videoAspect)
-}
 
 internal fun addExoAspectLayoutChangeListener(
     playerView: PlayerView,
@@ -222,49 +148,8 @@ internal fun addExoAspectLayoutChangeListener(
     }
 }
 
-private fun applyAspectScale(targetView: View, mode: AspectMode, viewAspect: Float, videoAspect: Float?) {
-    val scale = resolveAspectScale(
-        mode = mode,
-        viewAspect = viewAspect,
-        videoAspect = videoAspect
-    )
-    targetView.scaleX = scale.scaleX
-    targetView.scaleY = scale.scaleY
-}
 
-private fun resetAspectTransform(view: View) {
-    view.scaleX = 1.0f
-    view.scaleY = 1.0f
-    view.translationX = 0.0f
-    view.translationY = 0.0f
-    if (view.width > 0) {
-        view.pivotX = view.width / 2.0f
-    }
-    if (view.height > 0) {
-        view.pivotY = view.height / 2.0f
-    }
-}
 
-private fun centerTargetInPlayer(playerView: PlayerView, targetView: View) {
-    if (
-        targetView === playerView ||
-        playerView.width <= 0 ||
-        playerView.height <= 0 ||
-        targetView.width <= 0 ||
-        targetView.height <= 0
-    ) {
-        return
-    }
-
-    val targetRect = Rect(0, 0, targetView.width, targetView.height)
-    playerView.offsetDescendantRectToMyCoords(targetView, targetRect)
-    val playerCenterX = playerView.width / 2.0f
-    val playerCenterY = playerView.height / 2.0f
-    val targetCenterX = targetRect.left + targetRect.width() / 2.0f
-    val targetCenterY = targetRect.top + targetRect.height() / 2.0f
-    targetView.translationX = playerCenterX - targetCenterX
-    targetView.translationY = playerCenterY - targetCenterY
-}
 
 private fun resolveVideoSurfaceView(playerView: PlayerView): View? {
     return findVideoSurfaceView(playerView)

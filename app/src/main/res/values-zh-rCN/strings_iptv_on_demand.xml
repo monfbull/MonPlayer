@@ -162,8 +162,6 @@
     <string name="iptv_od_unhide">重新显示</string>
     <string name="iptv_od_groups">分组</string>
     <string name="iptv_od_hide">隐藏</string>
-    <string name="stream_notice_addons_retrying">插件没有响应，因此只显示 On Demand。正在重试…</string>
-    <string name="stream_notice_addons_failed">插件没有响应，因此只显示 On Demand。按“刷新”重试。</string>
     <string name="iptv_od_network_folder_hint">将你的网络文件夹用于下载。在 Live TV → 录制 中设置。</string>
     <string name="iptv_od_err_network_folder">重新连接此下载所用的网络文件夹。</string>
     <string name="iptv_od_move_to">移动到</string>

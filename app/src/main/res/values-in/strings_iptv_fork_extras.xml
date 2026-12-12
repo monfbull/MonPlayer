@@ -4,8 +4,6 @@
     <string name="iptv_rec_rename">Ganti nama</string>
     <string name="iptv_rec_rename_hint">Nama rekaman</string>
     <string name="iptv_rec_rename_saving">Menyimpan…</string>
-    <string name="playback_buffer_adaptive">Batas Buffer Adaptif (Eksperimental)</string>
-    <string name="playback_buffer_adaptive_sub">Kurangi seberapa banyak ExoPlayer mengunduh di muka selama film dan episode saat memori rendah. Berlaku saat berikutnya Anda membuka pemutaran.</string>
     <string name="livetv_guide_filters">Filter saluran</string>
     <string name="livetv_guide_filtered">Difilter</string>
     <string name="livetv_guide_filter_language">Bahasa</string>
@@ -33,8 +31,4 @@
     <string name="iptv_recording_optimization_note">Kompres rekaman selesai baru di perangkat ini atau USB ke HEVC. Pilihan ini tetap di perangkat ini. Sebagian detail gambar mungkin hilang. Berjalan saat aplikasi terbuka dan pemutaran berhenti. Layar tetap menyala selama konversi. Memerlukan encoder hardware yang didukung dan ruang kosong sementara. Asli dipertahankan jika konversi tidak didukung atau tidak menghemat ruang. Rekaman folder bersama tetap dalam format aslinya.</string>
     <string name="iptv_recording_optimization_cancel">Batalkan konversi HEVC</string>
     <string name="iptv_recording_optimization_heading">Optimasi rekaman</string>
-    <string name="main_settings_search_title">Cari Pengaturan</string>
-    <string name="main_settings_search_hint">Masukkan nama pengaturan atau kata kunci</string>
-    <string name="main_settings_search_submit">Pencarian</string>
-    <string name="main_settings_search_empty">Tidak ada pengaturan ditemukan.</string>
 </resources>

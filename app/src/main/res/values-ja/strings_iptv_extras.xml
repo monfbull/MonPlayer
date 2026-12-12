@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="player_error_decoder_message">"このテレビではこの動画を再生できませんでした。別のソースを試すか、MPVに切り替えてください。"</string>
     <string name="iptv_settings_show_on_profiles">"プロフィールに表示"</string>
     <string name="iptv_settings_show_on_profiles_value">"プロフィールに表示: %1$s"</string>
     <string name="iptv_settings_show_on_profiles_all">"すべて"</string>

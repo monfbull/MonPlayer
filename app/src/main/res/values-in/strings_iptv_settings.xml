@@ -691,15 +691,6 @@
     <string name="iptv_settings_today">"hari ini"</string>
     <string name="iptv_settings_yesterday">"kemarin"</string>
     <string name="iptv_settings_expiry_expired">"kedaluwarsa"</string>
-    <string name="profile_copy_settings_live_tv_on">"Live TV: Salin"</string>
-    <string name="profile_copy_settings_live_tv_off">"Live TV: Jangan Salin"</string>
-    <string name="profile_copy_settings_live_tv_details">"Live TV menyalin favorit, grup kustom, urutan grup dan saluran, grup dan saluran tersembunyi, pilihan On Demand dan Olahraga, acara Kalender, dan halaman menu samping. Playlist, panduan, dan pengaturan Live TV sudah dibagikan oleh setiap profil."</string>
-    <string name="profile_keep_matched_off">"Tetap Sama: Mati"</string>
-    <string name="profile_keep_matched_on">"Tetap Sama: Aktif"</string>
-    <string name="profile_keep_matched_details">"Mulai sekarang, perubahan pada satu profil yang disamakan mengubah semuanya. Nama, gambar, PIN, riwayat tontonan, Lanjutkan Menonton, pustaka, dan pengingat tetap milik masing-masing profil."</string>
-    <string name="profile_matched_with">"Disamakan dengan %1$s"</string>
-    <string name="profile_stop_matching">"Berhenti Menyamakan"</string>
-    <string name="profile_stopped_matching">"%1$s tidak lagi disamakan. Pengaturannya saat ini tetap."</string>
     <string name="iptv_settings_dns">"DNS"</string>
     <string name="iptv_settings_dns_subtitle">"Cara aplikasi menemukan server penyedia. Coba Cloudflare atau Google jika saluran mengatakan server tidak ditemukan"</string>
     <string name="iptv_settings_dns_dialog_subtitle">"Tidak dipakai saat VPN aktif: VPN yang menanganinya. Nama server rumah (seperti nas.local) selalu berfungsi."</string>

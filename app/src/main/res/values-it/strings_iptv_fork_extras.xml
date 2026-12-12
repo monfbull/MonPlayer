@@ -4,8 +4,6 @@
     <string name="iptv_rec_rename">Rinomina</string>
     <string name="iptv_rec_rename_hint">Nome registrazione</string>
     <string name="iptv_rec_rename_saving">Salvataggio…</string>
-    <string name="playback_buffer_adaptive">Limite buffer adattivo (sperimentale)</string>
-    <string name="playback_buffer_adaptive_sub">Riduci quanto ExoPlayer scarica in anticipo durante film ed episodi quando la memoria è bassa. Si applica la prossima volta che apri la riproduzione.</string>
     <string name="livetv_guide_filters">Filtri canali</string>
     <string name="livetv_guide_filtered">Filtrato</string>
     <string name="livetv_guide_filter_language">Lingua</string>
@@ -33,8 +31,4 @@
     <string name="iptv_recording_optimization_note">Comprimi le nuove registrazioni completate su questo dispositivo o USB in HEVC. Questa scelta resta su questo dispositivo. Alcuni dettagli dell\'immagine potrebbero andare persi. Funziona mentre l\'app è aperta e la riproduzione è interrotta. Lo schermo resta attivo durante la conversione. Richiede un encoder hardware supportato e spazio libero temporaneo. L\'originale è conservato se la conversione non è supportata o non risparmia spazio. Le registrazioni su cartella condivisa restano nel formato originale.</string>
     <string name="iptv_recording_optimization_cancel">Annulla conversione HEVC</string>
     <string name="iptv_recording_optimization_heading">Ottimizzazione registrazioni</string>
-    <string name="main_settings_search_title">Cerca impostazioni</string>
-    <string name="main_settings_search_hint">Inserisci un nome o una parola chiave di impostazione</string>
-    <string name="main_settings_search_submit">Cerca</string>
-    <string name="main_settings_search_empty">Nessuna impostazione trovata.</string>
 </resources>

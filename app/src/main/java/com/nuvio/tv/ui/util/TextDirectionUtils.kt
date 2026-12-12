@@ -85,12 +85,6 @@ fun String.isContentRtl(): Boolean = contentTextDirection() == TextDirection.Rtl
 fun String.contentLayoutDirection(): LayoutDirection =
     if (isContentRtl()) LayoutDirection.Rtl else LayoutDirection.Ltr
 
-/**
- * Converts a TextDirection to an absolute horizontal alignment.
- * RTL text directions map to Right, LTR to Left.
- */
-fun TextDirection.toAbsoluteAlignment(): Alignment.Horizontal =
-    if (this == TextDirection.Rtl) AbsoluteAlignment.Right else AbsoluteAlignment.Left
 
 /**
  * Keeps a left-to-right string (e.g. "2 GB") from being reordered to "GB 2" when it is shown in an

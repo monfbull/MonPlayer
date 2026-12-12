@@ -995,9 +995,6 @@ object PanelRowLists {
         s.copy(panelRowLists = encode(lists))
 }
 
-/** The start page, including the older "Open Live TV when Nuvio starts" switch. */
-val LiveTvSettings.effectiveStartPage: String
-    get() = startPage.ifBlank { if (startOnLiveTv) "LIVE_TV" else "HOME" }
 
 
 /**

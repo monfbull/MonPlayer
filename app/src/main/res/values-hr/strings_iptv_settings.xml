@@ -717,15 +717,6 @@
     <string name="iptv_settings_today">\"danas\"</string>
     <string name="iptv_settings_yesterday">\"jučer\"</string>
     <string name="iptv_settings_expiry_expired">\"isteklo\"</string>
-    <string name="profile_copy_settings_live_tv_on">\"Live TV: Kopiraj\"</string>
-    <string name="profile_copy_settings_live_tv_off">\"Live TV: Nemoj kopirati\"</string>
-    <string name="profile_copy_settings_live_tv_details">\"Live TV kopira Omiljeno, prilagođene grupe, redoslijed grupa i kanala, skrivene grupe i kanale, odabire za On Demand i Sport, emisije iz Kalendara i stranice bočnog izbornika. Popisi, vodiči i postavke za Live TV već dijele svi profili.\"</string>
-    <string name="profile_keep_matched_off">\"Drži usklađeno: Isključeno\"</string>
-    <string name="profile_keep_matched_on">\"Drži usklađeno: Uključeno\"</string>
-    <string name="profile_keep_matched_details">\"Od sada promjena na jednom usklađenom profilu mijenja sve. Ime, slika, PIN, povijest gledanja, Nastavi gledati, biblioteka i podsjetnici ostaju vlastiti svakom profilu.\"</string>
-    <string name="profile_matched_with">\"Usklađeno s %1$s\"</string>
-    <string name="profile_stop_matching">\"Zaustavi usklađivanje\"</string>
-    <string name="profile_stopped_matching">\"%1$s više nije usklađen. Zadržava trenutne postavke.\"</string>
     <string name="iptv_settings_dns">\"DNS\"</string>
     <string name="iptv_settings_dns_subtitle">\"Kako aplikacija pronalazi poslužitelje davatelja. Pokušaj s Cloudflareom ili Googleom ako kanali javljaju da poslužitelj nije pronađen\"</string>
     <string name="iptv_settings_dns_dialog_subtitle">\"Ne koristi se dok je VPN uključen: VPN to rješava. Nazivi kućnih poslužitelja (poput nas.local) uvijek rade.\"</string>

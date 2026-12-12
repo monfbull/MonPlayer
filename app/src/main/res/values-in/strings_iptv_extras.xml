@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="player_error_decoder_message">"TV ini tidak bisa memutar video ini. Coba sumber lain atau beralih ke MPV."</string>
     <string name="iptv_settings_show_on_profiles">"Tampilkan di Profil"</string>
     <string name="iptv_settings_show_on_profiles_value">"Tampilkan di Profil: %1$s"</string>
     <string name="iptv_settings_show_on_profiles_all">"Semua"</string>

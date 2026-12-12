@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="playback_section_seek_thumbnails">সিক থাম্বনেইল</string>
-    <string name="playback_section_seek_thumbnails_desc">সিক করার সময় সিক বারের ওপরে প্রিভিউ ছবি</string>
     <string name="iptv_thumbs_title">সিক থাম্বনেইল</string>
     <string name="iptv_thumbs_subtitle">সিক করার সময় সিক বারের ওপরে একটি প্রিভিউ ছবি দেখায়। ছবিগুলো এই টিভিতেই ভিডিও থেকে বানানো হয়</string>
     <string name="iptv_thumbs_works_on">\"যেখানে কাজ করে: প্রধান প্লেয়ারে মুভি ও শো (স্ট্রিম করা HLS লিংকসহ), আপনার রেকর্ডিং, স্পোর্টস রিপ্লে ও হাইলাইট, ক্যাচ-আপ এবং Live TV রিওয়াইন্ড (পজ বাফার)।\\nক্যাচ-আপ: ছবি আসে Faster Catch-Up Skipping দিয়ে সেভ করা অংশ থেকে, বা স্ট্রিম করা (HLS) ক্যাচ-আপের জন্য সরাসরি প্রোভাইডার থেকে।\\nযেখানে কাজ করে না: টরেন্ট, DASH লিংক বা সুরক্ষিত স্ট্রিম।\"</string>

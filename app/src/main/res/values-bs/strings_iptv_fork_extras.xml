@@ -4,8 +4,6 @@
     <string name="iptv_rec_rename">Preimenuj</string>
     <string name="iptv_rec_rename_hint">Naziv snimka</string>
     <string name="iptv_rec_rename_saving">Spremanje…</string>
-    <string name="playback_buffer_adaptive">Adaptivna granica bafera (eksperimentalno)</string>
-    <string name="playback_buffer_adaptive_sub">Smanjuje koliko ExoPlayer preuzima unaprijed tokom filmova i epizoda kada je memorija pri kraju. Primjenjuje se sljedeći put kada otvorite reprodukciju.</string>
     <string name="livetv_guide_filters">Filteri kanala</string>
     <string name="livetv_guide_filtered">Filtrirano</string>
     <string name="livetv_guide_filter_language">Jezik</string>
@@ -33,8 +31,4 @@
     <string name="iptv_recording_optimization_note">Komprimuje nove završene snimke na ovom uređaju ili USB-u u HEVC. Ovaj odabir ostaje na ovom uređaju. Dio detalja slike može se izgubiti. Radi dok je aplikacija otvorena i reprodukcija zaustavljena. Ekran ostaje budan tokom konverzije. Zahtijeva podržani hardverski enkoder i privremeni slobodni prostor. Original se zadržava ako konverzija nije podržana ili ne štedi prostor. Snimci iz dijeljenog foldera ostaju u originalnom formatu.</string>
     <string name="iptv_recording_optimization_cancel">Otkaži HEVC konverziju</string>
     <string name="iptv_recording_optimization_heading">Optimizacija snimaka</string>
-    <string name="main_settings_search_title">Pretraga postavki</string>
-    <string name="main_settings_search_hint">Unesite naziv postavke ili ključnu riječ</string>
-    <string name="main_settings_search_submit">Pretraga</string>
-    <string name="main_settings_search_empty">Nije pronađena nijedna postavka.</string>
 </resources>

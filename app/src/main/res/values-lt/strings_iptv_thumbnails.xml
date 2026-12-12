@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="playback_section_seek_thumbnails">Slinkties miniatiūros</string>
-    <string name="playback_section_seek_thumbnails_desc">Peržiūros paveikslėliai virš slinkties juostos slenkant</string>
     <string name="iptv_thumbs_title">Slinkties miniatiūros</string>
     <string name="iptv_thumbs_subtitle">Rodo peržiūros paveikslėlį virš slinkties juostos slenkant. Paveikslėliai kuriami šiame TV iš paties vaizdo</string>
     <string name="iptv_thumbs_works_on">\"Veikia: filmams ir serialams pagrindiniame grotuve (įskaitant srautines HLS nuorodas), Jūsų įrašams, sporto pakartojimams ir akcentams, archyvui ir Live TV atsukimui (pristabdymo buferiui).\\nArchyvas: paveikslėliai imami iš dalies, išsaugotos naudojant Faster Catch-Up Skipping, arba tiesiai iš tiekėjo srautiniam (HLS) archyvui.\\nNeveikia: torrentams, DASH nuorodoms ar apsaugotiems srautams.\"</string>

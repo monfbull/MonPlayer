@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="playback_section_seek_thumbnails">Miniatyrer vid spolning</string>
-    <string name="playback_section_seek_thumbnails_desc">Förhandsvisningsbilder ovanför spolningslisten medan du spolar</string>
     <string name="iptv_thumbs_title">Miniatyrer vid spolning</string>
     <string name="iptv_thumbs_subtitle">Visar en förhandsvisningsbild ovanför spolningslisten medan du spolar. Bilderna görs på den här TV:n från själva videon</string>
     <string name="iptv_thumbs_works_on">\"Fungerar på: filmer och serier i huvudspelaren (inklusive strömmade HLS-länkar), dina inspelningar, sportrepriser och höjdpunkter, catch-up, och att spola tillbaka Live TV (pausbufferten).\\nCatch-up: bilderna kommer från delen som sparats med Snabbare hopp i catch-up, eller direkt från leverantören för strömmad (HLS) catch-up.\\nFungerar inte på: torrents, DASH-länkar eller skyddade strömmar.\"</string>

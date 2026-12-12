@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="playback_section_seek_thumbnails">Seek Thumbnails</string>
-    <string name="playback_section_seek_thumbnails_desc">Preview pictures above the seek bar while you seek</string>
     <string name="iptv_thumbs_title">Seek Thumbnails</string>
     <string name="iptv_thumbs_subtitle">Shows a preview picture above the seek bar while you seek. Pictures are made on this TV from the video itself</string>
     <string name="iptv_thumbs_works_on">"Works on: movies and shows in the main player (including streamed HLS links), your recordings, sports replays and highlights, catch-up, and rewinding Live TV (the pause buffer).\nCatch-up: pictures come from the part saved with Faster Catch-Up Skipping, or straight from the provider for streamed (HLS) catch-up.\nDoesn't work on: torrents, DASH links, or protected streams."</string>

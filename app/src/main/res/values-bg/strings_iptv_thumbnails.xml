@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="playback_section_seek_thumbnails">Миниатюри при превъртане</string>
-    <string name="playback_section_seek_thumbnails_desc">Картинки за преглед над лентата за превъртане, докато превъртате</string>
     <string name="iptv_thumbs_title">Миниатюри при превъртане</string>
     <string name="iptv_thumbs_subtitle">Показва картинка за преглед над лентата за превъртане, докато превъртате. Картинките се създават на този телевизор от самото видео</string>
     <string name="iptv_thumbs_works_on">\"Работи при: филми и сериали в главния плейър (включително стриймвани HLS връзки), вашите записи, спортни повторения и акценти, Catch-up и превъртане назад на Live TV (буферът за пауза).\\nCatch-up: картинките идват от частта, запазена с „По-бързо прескачане при Catch-up“, или направо от доставчика за стриймван (HLS) Catch-up.\\nНе работи при: торенти, DASH връзки или защитени потоци.\"</string>

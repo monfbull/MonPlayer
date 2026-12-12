@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="player_error_decoder_message">"TV này không phát được video này. Hãy thử nguồn khác hoặc chuyển sang MPV."</string>
     <string name="iptv_settings_show_on_profiles">"Hiện trên hồ sơ"</string>
     <string name="iptv_settings_show_on_profiles_value">"Hiện trên hồ sơ: %1$s"</string>
     <string name="iptv_settings_show_on_profiles_all">"Tất cả"</string>
