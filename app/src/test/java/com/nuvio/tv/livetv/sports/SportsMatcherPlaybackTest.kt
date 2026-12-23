@@ -55,6 +55,22 @@ class SportsMatcherPlaybackTest {
 
     @After fun closeGuide() = database.close()
 
+    @Test fun `regional network aliases keep their market even with generic guide text`() {
+        val names = listOf("NBC Sports California", "NBC Sports CA HD", "NBC Sports Bay Area",
+            "CA | NBC Sports Boston", "NBC Sports Philadelphia", "NBC WWLP")
+        val rows = names.mapIndexed { i, name -> channel("guide-$i", name) }
+        database.writableDatabase.execSQL("UPDATE listings SET title = 'Live NFL Football'")
+        fun matched(network: String): Set<String> {
+            val game = input().events.single().copy(broadcasts = listOf(network))
+            val data = SportsMatcher.Input(listOf(game), rows, emptyMap(), 0, SportsSettings(), now)
+            return SportsMatcher(database).match(data).matches[game.id].orEmpty().map { it.channel.name }.toSet()
+        }
+
+        assertEquals(names.take(2).toSet(), matched("NBC Sports CA"))
+        assertEquals(names.take(2).toSet(), matched("NBC Sports California"))
+        assertEquals(setOf(names[2]), matched("NBC Sports BA"))
+    }
+
     @Test fun `checkpoints preserve guide name and network matches across the entire supplied list`() {
         val baseline = SportsMatcher(database).match(input()).matches
         var checkpoints = 0
@@ -108,7 +124,26 @@ class SportsMatcherPlaybackTest {
         assertTrue(game.single { it.channel.key == "network-at-end" }.how.contains("listed by ESPN"))
     }
 
-    private fun input() = SportsMatcher.Input(
+    @Test fun `an earlier game on another network cannot hide a later kickoff`() {
+        val espn = channel("guide-1", "ESPN HD")
+        val start = now + 25 * 60_000L
+        val db = database.writableDatabase
+        db.execSQL("UPDATE listings SET title = 'Local News', stop = ? WHERE gid = 2", arrayOf<Any>(start))
+        db.execSQL("INSERT INTO listings (gid, start, stop, title) VALUES (2, ?, ?, 'Live NFL Football')",
+            arrayOf<Any>(start, start + 3_600_000L))
+        val late = input().events.single().copy(startMs = start)
+        val early = late.copy(id = "other", startMs = now, broadcasts = listOf("FOX"),
+            title = "Chicago Bears at Minnesota Vikings", away = side("chi", "Chicago Bears", "CHI", false),
+            home = side("min", "Minnesota Vikings", "MIN", true))
+        fun channelsForLateGame(events: List<SportsEvent>) = SportsMatcher(database).match(
+            SportsMatcher.Input(events, listOf(espn), emptyMap(), 0, SportsSettings(), start)
+        ).matches[late.id].orEmpty().map { it.channel.key }
+
+        assertEquals(listOf(espn.key), channelsForLateGame(listOf(late)))
+        assertEquals(listOf(espn.key), channelsForLateGame(listOf(early, late)))
+    }
+
+    private fun input(channels: List<LiveChannel> = this.channels) = SportsMatcher.Input(
         events = listOf(SportsEvent(
             id = "game", leagueId = "football/nfl", startMs = now, hasTime = true, state = GameState.LIVE,
             title = "Detroit Lions at Pittsburgh Steelers", subtitle = null, status = "1st",

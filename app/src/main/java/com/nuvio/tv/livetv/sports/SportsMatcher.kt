@@ -540,7 +540,11 @@ internal class SportsMatcher(
             // real channel name; requiring every distinctive word in it (dropping "sports",
             // "network" and the like) does, and needs no per-network brand list to keep working
             // through a rebrand.
-            val words = if (mapped == null) n.split(' ').filter { it.length >= 3 && it !in GENERIC_NETWORK_WORDS } else emptyList()
+            val kept = if (mapped == null) n.split(' ').filter { it.length >= 3 && it !in GENERIC_NETWORK_WORDS } else emptyList()
+            // Keep short market codes attached to the brand. Dropping them would select
+            // every market, and a separate "ca" could just be a playlist country prefix.
+            val words = if (kept.isNotEmpty() && kept.all { it in BROADCAST_BRANDS } && hasWord(" $n ", "sports"))
+                listOf(n) else kept
             val pats = mapped ?: (words.ifEmpty { listOf(n).filter { it.length >= 3 } })
             if (pats.isEmpty()) return@forEach
             val not = NETWORK_NOT[n].orEmpty()
@@ -556,14 +560,16 @@ internal class SportsMatcher(
         // every game, network and sport word (a network like ESPN is on hundreds of channels, and each
         // was normalised again for each of them: 16 s of a 22 s search on a Shield).
         class NowText(val show: String, val title: String, val disc: Boolean)
-        networkEvents.groupBy { it.startMs / (30 * MINUTE) }.forEach { (_, slot) ->
+        // A late kickoff can still be showing the preceding programme at the first
+        // game's check time. Share the lookup only for games with the same kickoff.
+        networkEvents.groupBy { it.startMs }.forEach { (kickoff, slot) ->
             checkpoint()
             val nowTexts = HashMap<String, NowText>()
             fun nowTextOf(key: String, p: EpgProgram): NowText = nowTexts.getOrPut(key) {
                 val show = norm(p.title + " " + (p.episode ?: ""))
                 NowText(show, norm(p.title), hasWord(show, "disc golf"))
             }
-            val at = slot.minOf { it.startMs } + 20 * MINUTE
+            val at = kickoff + 20 * MINUTE
             // Your own channel for a network counts even when no channel is named like it (Sky
             // Sports F1 for "Apple TV"): nothing to look through, but the pick still applies.
             for (ev in slot) for (b in ev.broadcasts) {
@@ -1064,16 +1070,34 @@ internal class SportsMatcher(
         // Every word looked for, by its first word, so a show only needs checking against the few that start like one of its own words.
         val wordIndex = SportsGuideWords(words)
         val seen = List(slots.size) { HashSet<String>() }
+        val matchingSlots = IntArray(slots.size)
         // The part that has to run in the guide's order (who gets which show); the text matching before it doesn't.
         fun place(channels: List<String>, start: Long, stop: Long, title: String, descr: String?, cat: String?, m: Set<String>) {
+            var matchingCount = 0
             for (i in slots.indices) {
                 val s = slots[i]
                 if (start < s.fromMs || start >= s.toMs || stop <= s.minStopMs) continue
                 if (s.words.none { it in m }) continue
-                val program = EpgProgram(startMs = start, stopMs = stop, title = title, description = descr, category = cat)
-                for (ch in channels) {
-                    if (!seen[i].add("$ch|$start")) continue
-                    out[i] += ch to program
+                matchingSlots[matchingCount++] = i
+            }
+            if (matchingCount == 0) return
+
+            // Overlapping windows keep independent duplicate checks, but share the listing and
+            // each alias hit. Appending one listing at a time preserves the order in every slot.
+            var program: EpgProgram? = null
+            for (ch in channels) {
+                val key = "$ch|$start"
+                var hit: Pair<String, EpgProgram>? = null
+                for (index in 0 until matchingCount) {
+                    val slot = matchingSlots[index]
+                    if (!seen[slot].add(key)) continue
+                    if (hit == null) {
+                        val listing = program ?: EpgProgram(
+                            startMs = start, stopMs = stop, title = title, description = descr, category = cat
+                        ).also { program = it }
+                        hit = ch to listing
+                    }
+                    out[slot] += hit
                 }
             }
         }
@@ -1660,8 +1684,8 @@ internal class SportsMatcher(
         // (it's deleted when the new one is first saved; see saveLines).
         private const val SLOTS_FILE = "matcher_slots.txt"
         private const val DAYS_FILE = "matcher_days.txt"
-        private const val SLOTS_KIND = "SLOTS2"
-        private const val DAYS_KIND = "DAYS2"
+        private const val SLOTS_KIND = "SLOTS3"
+        private const val DAYS_KIND = "DAYS3"
 
         private val NAME_PREFIX = Regex("""^\s*[A-Za-z]{2,3}\s*[:|\-]\s*""")
         private val NAME_NOISE = Regex(""" (fhd|uhd|hd|sd|4k|hevc|raw|backup|vip) """)
@@ -1733,7 +1757,8 @@ internal class SportsMatcher(
 
         /** Words that make a show on a sports network look like a game (not news or a talk show). */
         private val SPORT_WORDS = listOf(
-            "football", "basketball", "hockey", "baseball", "soccer", "game", "live", "ncaa", "college", "sports",
+            // No "live" on its own: "Saturday Night Live" on a local NBC station looked like a game.
+            "football", "basketball", "hockey", "baseball", "soccer", "game", "ncaa", "college", "sports",
             "nfl", "nba", "nhl", "mlb", "mls", "playoff", "playoffs", "bowl", "series"
         )
 
@@ -1775,8 +1800,32 @@ internal class SportsMatcher(
         /** Words a network's own name is never worth searching on (too common to mean anything alone). */
         private val GENERIC_NETWORK_WORDS = setOf("sports", "network", "tv", "channel", "the", "regional", "home", "plus")
 
+        /** Broadcast networks with local stations everywhere. */
+        private val BROADCAST_BRANDS = setOf("nbc", "abc", "cbs", "fox", "cw", "pbs")
+
+        /**
+         * Whether [p] could still be [ev] (or its coverage): the league's words, a sport word, or a
+         * team's name in the show's title. False for something else entirely ("Saturday Night Live").
+         */
+        fun couldBeGame(ev: SportsEvent, p: EpgProgram): Boolean {
+            val text = norm(p.title + " " + (p.episode ?: ""))
+            val league = SportsCatalog.league(ev.leagueId)
+            val words = (league?.guideWords.orEmpty() + SPORT_WORDS).map { norm(it).trim() }
+            if (words.any { it.isNotEmpty() && hasWord(text, it) }) return true
+            return ev.sides.any { s ->
+                listOfNotNull(s.team.name, s.team.location, s.team.fullName)
+                    .map { norm(it).trim() }.any { it.length >= 3 && hasWord(text, it) }
+            }
+        }
+
         /** How each network appears in channel names. */
+        private val nbcCalifornia = listOf("nbc sports ca", "nbc sports california", "nbcs ca", "nbcsca")
+        private val nbcBayArea = listOf("nbc sports ba", "nbc sports bay area", "nbcs ba", "nbcsba")
         private val NETWORKS: Map<String, List<String>> = mapOf(
+            "nbc sports ca" to nbcCalifornia,
+            "nbc sports california" to nbcCalifornia,
+            "nbc sports ba" to nbcBayArea,
+            "nbc sports bay area" to nbcBayArea,
             "fox" to listOf("fox"),
             "cbs" to listOf("cbs"),
             "nbc" to listOf("nbc"),
