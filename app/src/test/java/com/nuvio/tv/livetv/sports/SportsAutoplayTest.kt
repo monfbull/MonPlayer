@@ -43,7 +43,9 @@ class SportsAutoplayTest {
         assertEquals(higherRate, SportsAutoplay.pick(ranked, checks, SportsChannelSort()) { true })
         assertEquals(lowerRate, SportsAutoplay.pick(ranked, checks, SportsChannelSort()) { it != higherRate })
         assertNull(SportsAutoplay.pick(ranked, checks, SportsChannelSort()) { it == failed })
-        assertNull(SportsAutoplay.pick(ranked, checks.filterKeys { it == failed.channel.key }, SportsChannelSort()) { true })
+        // Nothing known to work: the first that isn't known to be broken, without opening anything.
+        assertEquals(lowerRate, SportsAutoplay.pick(ranked, checks.filterKeys { it == failed.channel.key }, SportsChannelSort()) { true })
+        assertEquals(failed, SportsAutoplay.pick(ranked, emptyMap(), SportsChannelSort()) { true })
     }
 
     @Test fun sourceOrderAndManualPicksApplyBeforeQuality() {

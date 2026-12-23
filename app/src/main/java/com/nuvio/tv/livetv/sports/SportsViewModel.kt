@@ -40,11 +40,31 @@ class SportsViewModel @Inject constructor(
     internal val channelChecks get() = channelProbeHost.results
     internal val probeBlockedByPlayback get() = channelProbeHost.blockedByPlayback
     internal val recheckingChannels get() = channelProbeHost.rechecking
-    internal fun openChannelChecks(eventId: String, channels: List<LiveChannel>, automatic: Boolean) = channelProbeHost.open(eventId, channels, automatic)
+    internal fun openChannelChecks(eventId: String, channels: List<LiveChannel>, order: List<String>, likely: Set<String>) =
+        channelProbeHost.open(eventId, channels, order = order, likely = likely)
+    internal val checksEndedBecause get() = channelProbeHost.checksEndedBecause
     internal fun closeChannelChecks(eventId: String) = channelProbeHost.close(eventId)
     internal fun recheckChannels(eventId: String) = channelProbeHost.recheck(eventId)
-    internal fun prioritizeChannelChecks(keys: List<String>) = channelProbeHost.prioritize(keys)
-    internal suspend fun stopChannelChecksForPlayback() = channelProbeHost.stopAndJoin()
+    /** Before a pick on a game's page: checks end, and the provider gets time to count them as closed. */
+    internal suspend fun stopChannelChecksForPlayback(channel: LiveChannel? = null) {
+        channelProbeHost.stopAndJoin()
+        if (channel != null && playback.state.value.channelKey != channel.key) letChecksSettle(channel)
+    }
+
+    private suspend fun letChecksSettle(channel: LiveChannel) {
+        val wait = channelProbeHost.settleMs(channel)
+        if (wait <= 0) return
+        if (wait > 1_000) com.nuvio.tv.livetv.record.LiveTvNotice.show(
+            "Opening in ${(wait + 999) / 1_000} seconds: your provider needs a moment after the checks")
+        delay(wait)
+    }
+
+    /** Stop on the Sports page: nothing plays and the provider's connection is let go. */
+    fun stopPlaying() {
+        previewReturn.cancel()
+        cancelPendingPlayback()
+        playback.stop()
+    }
     internal val previewReturn = SportsPreviewReturn()
     internal val hasPlaybackSelection: Boolean get() = playback.playingChannel != null
     private var playbackRequest = 0L
@@ -170,6 +190,7 @@ class SportsViewModel @Inject constructor(
     /** Tunes Live TV to the channel (the screen then opens it full screen). */
     fun watch(m: ChannelMatch) {
         previewReturn.cancel()
+        channelProbeHost.endAutomaticChecks()
         playAfterChecks(m, rememberWatched = false)
     }
 
@@ -179,6 +200,7 @@ class SportsViewModel @Inject constructor(
         val request = playbackRequest
         val allowed = channelProbeHost.playbackGuard(match.channel)
         channelProbeHost.stopAndJoin()
+        letChecksSettle(match.channel)
         kotlinx.coroutines.currentCoroutineContext().ensureActive()
         if (request != playbackRequest || !allowed() || eventById(event.id)?.state == GameState.POST) return false
         SportsLaunch.openedFromSports(event.id)
@@ -188,15 +210,15 @@ class SportsViewModel @Inject constructor(
     }
 
     internal suspend fun autoplaySource(
-        event: SportsEvent, matches: List<ChannelMatch>, mode: SportsAutoplayMode, limit: Int,
+        event: SportsEvent, matches: List<ChannelMatch>, mode: SportsAutoplayMode,
     ): ChannelMatch? {
         val sort = repo.channelOrder.value
         val candidates = SportsAutoplay.candidates(matches, sort)
         if (candidates.isEmpty()) return null
         if (mode != SportsAutoplayMode.CHECK) return candidates.firstOrNull { channelProbeHost.playbackGuard(it.channel)() }
-        // Keep the playback guard tied to the current profile, even if the check page has closed.
-        val checks = channelProbeHost.checkForAutoplay(event.id, candidates.take(SportsAutoplay.checkCount(limit)).map { it.channel })
-        return SportsAutoplay.pick(candidates, checks, sort) { channelProbeHost.playbackGuard(it.channel)() }
+        // From what's already known. Checking right before playing got the stream cut by the provider.
+        val known = candidates.mapNotNull { m -> channelProbeHost.known(m.channel)?.let { m.channel.key to it } }.toMap()
+        return SportsAutoplay.pick(candidates, known, sort) { channelProbeHost.playbackGuard(it.channel)() }
     }
 
     private fun cancelPendingPlayback() {
@@ -211,11 +233,26 @@ class SportsViewModel @Inject constructor(
         val stillAllowed = channelProbeHost.playbackGuard(m.channel, replay)
         playbackJob = viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
             channelProbeHost.stopAndJoin()
+            // Full screen opens at once, so only picks for the window wait here.
+            if (rememberWatched) letChecksSettle(m.channel)
+            // Clicking through channels quickly: each stream opened and dropped counts against the
+            // provider's connection limit, so only the last one picked is opened. The first is at once.
+            val sinceLast = android.os.SystemClock.elapsedRealtime() - lastPickMs
+            if (sinceLast < QUICK_PICK_MS) kotlinx.coroutines.delay(QUICK_PICK_WAIT_MS)
             if (request != playbackRequest || !stillAllowed()) return@launch
+            lastPickMs = android.os.SystemClock.elapsedRealtime()
             playback.play(m.channel)
             onStarted()
             if (rememberWatched) runCatching { livePrefs.recordWatched(m.channel.key) }
         }
+    }
+
+    /** When a picked channel was last opened. */
+    private var lastPickMs = -QUICK_PICK_MS
+
+    private companion object {
+        const val QUICK_PICK_MS = 3_000L
+        const val QUICK_PICK_WAIT_MS = 600L
     }
 
     private var videoJob: kotlinx.coroutines.Job? = null
@@ -285,14 +322,12 @@ class SportsViewModel @Inject constructor(
     /** Plays the channel in the Sports page's window (no full screen), remembered as last watched. */
     fun playHere(m: ChannelMatch) {
         previewReturn.cancel()
-        val resumeChecks = channelProbeHost.previewCheckResumption()
+        channelProbeHost.endAutomaticChecks()
         if (playback.playingChannel?.key == m.channel.key && playingKey.value != null) {
             cancelPendingPlayback()
-            channelProbeHost.stop()
-            resumeChecks()
             return
         }
-        playAfterChecks(m, rememberWatched = true, onStarted = resumeChecks)
+        playAfterChecks(m, rememberWatched = true)
     }
 
     /**

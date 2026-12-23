@@ -102,10 +102,11 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.nuvio.tv.livetv.model.LiveChannel
 import com.nuvio.tv.livetv.model.LiveSubtitleAppearance
-import com.nuvio.tv.livetv.model.BackupOrder
-import com.nuvio.tv.ui.screens.settings.BackupOrderDialog
 import com.nuvio.tv.livetv.sports.probe.sportsGameChannelRows
 import com.nuvio.tv.livetv.sports.probe.bestChannelKey
+import com.nuvio.tv.livetv.sports.probe.checkState
+import com.nuvio.tv.livetv.sports.probe.sportsCheckOrder
+import com.nuvio.tv.livetv.sports.probe.sportsLikelyChannels
 import com.nuvio.tv.livetv.sports.probe.checkSummary
 import com.nuvio.tv.livetv.sports.probe.needsRecheck
 import com.nuvio.tv.livetv.record.LiveTvNotice
@@ -421,9 +422,9 @@ fun SportsScreen(
     data class WatchRequest(val event: SportsEvent, val mode: SportsAutoplayMode, val matches: List<ChannelMatch>)
     var watchRequest by remember { mutableStateOf<WatchRequest?>(null) }
 
-    fun watchNow(event: SportsEvent, visibleMatches: List<ChannelMatch> = matches[event.id].orEmpty()) {
+    fun watchNow(event: SportsEvent) {
         pendingPlay = null
-        watchRequest = WatchRequest(event, settings.gameAutoplay, visibleMatches)
+        watchRequest = WatchRequest(event, settings.gameAutoplay, matches[event.id].orEmpty())
     }
 
     fun openGame(event: SportsEvent) {
@@ -446,7 +447,7 @@ fun SportsScreen(
                 viewModel.matches.first { !it[request.event.id].isNullOrEmpty() }[request.event.id].orEmpty()
             }.orEmpty()
         }
-        val selected = viewModel.autoplaySource(request.event, candidates, request.mode, settings.gameAutoplayChecks)
+        val selected = viewModel.autoplaySource(request.event, candidates, request.mode)
         val started = selected != null && viewModel.startAutoplay(request.event, selected)
         watchRequest = null
         if (started) onOpenLive() else {
@@ -667,7 +668,6 @@ fun SportsScreen(
                 videoSlot = videoSlot,
                 viewModel = viewModel,
                 onChoose = { m -> choose(opened, m) },
-                onWatch = ::watchNow,
                 suspendChecks = watchRequest != null,
                 onWatchLiveChannel = { overtimeFor = opened },
                 onPlayReplay = { m -> viewModel.playReplay(m) { SportsLaunch.openedFromSports(opened.id); SportsLaunch.watchedReplay(m.channel.key); onOpenLive() } },
@@ -777,13 +777,12 @@ fun SportsScreen(
         }
     }
     watchRequest?.let { request ->
-        if (request.mode == SportsAutoplayMode.CHECK || request.matches.isEmpty()) {
+        if (request.matches.isEmpty()) {
             com.nuvio.tv.livetv.ui.LiveDialog(onDismiss = { watchRequest = null }, width = 440.dp) {
                 LiveText(request.event.title, size = 18.sp, weight = FontWeight.Bold)
                 Spacer(Modifier.height(8.dp))
                 LiveText(
-                    stringResource(if (request.mode == SportsAutoplayMode.CHECK) R.string.iptv_sports_autoplay_checking
-                        else R.string.iptv_sports_autoplay_finding),
+                    stringResource(R.string.iptv_sports_autoplay_finding),
                     size = 12.sp, color = SportsLook.Dim,
                 )
             }
@@ -1202,6 +1201,11 @@ private fun SportsHub(
             }
             Spacer(Modifier.width(gap))
             Row(horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.CenterVertically) {
+                // Only while something plays: lets go of the stream and the provider's connection.
+                if (videoOn && windowInUse) FilterIcon("■", "Stop", false, labelPadding = labelPadding, labelOnFocus = true) {
+                    runCatching { pageChip.requestFocus() }
+                    viewModel.stopPlaying()
+                }
                 SportsScoresToggle(settings.hideScores, labelPadding = labelPadding) {
                     viewModel.repo.updateSettings { it.copy(hideScores = !it.hideScores) }
                 }
@@ -1848,7 +1852,6 @@ private fun GamePage(
     videoSlot: @Composable (Modifier) -> Unit,
     viewModel: SportsViewModel,
     onChoose: (ChannelMatch) -> Unit,
-    onWatch: (SportsEvent, List<ChannelMatch>) -> Unit,
     suspendChecks: Boolean,
     onWatchLiveChannel: () -> Unit,
     /** A replay or highlights video from a sports addon (finished games). */
@@ -1886,12 +1889,13 @@ private fun GamePage(
     BackHandler { leaveGame(onClose) }
     // The channel picked while a check lets go of the provider: its row says STARTING.
     var startingKey by remember(ev.id) { mutableStateOf<String?>(null) }
-    fun playAfterChecks(startKey: String? = null, action: () -> Unit) {
+    fun playAfterChecks(channel: LiveChannel? = null, action: () -> Unit) {
         pendingPlay?.cancel()
+        val startKey = channel?.key
         startingKey = startKey
         pendingPlay = playScope.launch {
             try {
-                viewModel.stopChannelChecksForPlayback()
+                viewModel.stopChannelChecksForPlayback(channel)
                 coroutineContext.ensureActive()
                 if (!gameIsClosing.value && latestEventId.value == ev.id &&
                     lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) action()
@@ -1990,42 +1994,92 @@ private fun GamePage(
     // None of them from that region: show them all (with a line saying so) rather than nothing.
     val noneInRegion = regionChoice.isNotBlank() && matches.isNotEmpty() && inRegion.isEmpty()
     val shown = if (regionChoice.isBlank() || otherRegions || noneInRegion) matches else inRegion
-    val liveSettings by viewModel.liveSettings.collectAsStateWithLifecycle(initialValue = null)
-    val playlists by viewModel.playlists.collectAsStateWithLifecycle(initialValue = null)
-    val addonNames = remember(matches) {
-        matches.map { it.channel }.filter(BackupOrder::isAddon).map { it.sourceName }.distinct()
-    }
     // Your channel order (Channel Order): once set, every feed is its own row in that order.
     val channelSort by viewModel.repo.channelOrder.collectAsStateWithLifecycle()
     val separateFeeds = channelSort.enabled
     val shownRows = remember(shown, playingKey, separateFeeds) {
         if (separateFeeds) shown.map { listOf(it) } else SportsMatcher.groupCopies(shown, playingKey)
     }
-    val channelChecks by viewModel.channelChecks.collectAsStateWithLifecycle()
+    val ownChecks by viewModel.channelChecks.collectAsStateWithLifecycle()
+    val channelChecks = remember(ownChecks, matches) { SportsChannelOrder.shareResults(matches.map { it.channel }, ownChecks) }
     val checksPaused by viewModel.probeBlockedByPlayback.collectAsStateWithLifecycle()
+    val checksEnded by viewModel.checksEndedBecause.collectAsStateWithLifecycle()
     val rechecking by viewModel.recheckingChannels.collectAsStateWithLifecycle()
     var manuallyChecked by remember(ev.id) { mutableStateOf(false) }
-    val showChecks = settings.autoCheckChannels || manuallyChecked
+    // The check marks show once there is something to tell: a stream checked, or played before.
+    val showChecks = manuallyChecked || channelChecks.values.any { it.checkedAtMs > 0 }
+    // What each channel's guide says now (the "Watch on" list's coloured lines), checked every minute.
+    var guideNow by remember(ev.id) { mutableStateOf<Map<String, com.nuvio.tv.livetv.model.EpgProgram?>>(emptyMap()) }
+    var guideRead by remember(ev.id) { mutableStateOf(false) }
+    val guideKeys = remember(matches) { matches.filter { it.channel.sourceId != SportsAddonSource.SOURCE_ID }.map { it.channel.key }.distinct() }
+    LaunchedEffect(ev.id, guideKeys, now / 60_000L) {
+        if (ev.state == GameState.POST || guideKeys.isEmpty()) {
+            guideRead = matches.isNotEmpty()
+            return@LaunchedEffect
+        }
+        guideNow = runCatching { viewModel.repo.nowAndNext(guideKeys).mapValues { it.value.first } }.getOrDefault(guideNow)
+        guideRead = true
+    }
+    // What decides the order first: how likely each channel is to be showing this very game.
+    val likelihood = remember(matches, guideNow, ev, now / 60_000L) {
+        matches.associate { it.channel.key to gameLikelihood(ev, it, guideNow[it.channel.key], now) }
+    }
     // Each actual provider/copy is playable. Verified working sources lead, unavailable ones trail.
-    val displayRows = remember(shownRows, showChecks, settings.bestChannelFirst, channelChecks, channelSort) {
-        sportsGameChannelRows(shownRows, channelChecks, showChecks, settings.bestChannelFirst, channelSort)
+    val allRows = remember(shownRows, showChecks, settings.bestChannelFirst, channelChecks, channelSort, likelihood) {
+        sportsGameChannelRows(shownRows, channelChecks, showChecks, settings.bestChannelFirst, channelSort, likelihood)
     }
+    // Local stations of a network all show the same game: the first few stay, the rest fold under
+    // "+ N more local stations" and aren't stream-checked until that's opened. Which ones stay is
+    // decided from the order before any checks, so it doesn't change as results come in.
+    var moreLocals by remember(ev.id) { mutableStateOf(false) }
+    val foldedLocals = remember(shownRows, settings.bestChannelFirst, channelSort, playingKey) {
+        SportsChannelOrder.hiddenLocals(
+            sportsGameChannelRows(shownRows, emptyMap(), false, settings.bestChannelFirst, channelSort), playingKey
+        )
+    }
+    val displayRows = remember(allRows, foldedLocals, moreLocals, playingKey) {
+        SportsChannelOrder.foldDuplicates(
+            if (moreLocals || foldedLocals.isEmpty()) allRows
+            else allRows.mapNotNull { row -> row.filterNot { it.channel.key in foldedLocals }.takeIf { it.isNotEmpty() } },
+            playingKey
+        )
+    }
+    val foldedLocalRows = remember(allRows, foldedLocals) { allRows.count { row -> row.all { it.channel.key in foldedLocals } } }
     // BEST: the working channel with the biggest, smoothest picture, when the list's channels differ.
-    val bestKey = remember(displayRows, channelChecks, showChecks) {
-        bestChannelKey(displayRows.map { it[0] }, channelChecks.takeIf { showChecks })
+    // Only among those most likely to have the game, and only working ones once some are known to work.
+    val bestKey = remember(displayRows, channelChecks, showChecks, likelihood) {
+        val leads = displayRows.map { it[0] }
+        val top = leads.minOfOrNull { likelihood[it.channel.key] ?: 0 }
+        val likely = leads.filter { (likelihood[it.channel.key] ?: 0) == top }
+        val works = likely.filter { channelChecks[it.channel.key]?.status == com.nuvio.tv.livetv.sports.probe.SportsProbeStatus.WORKING }
+        bestChannelKey(if (showChecks && works.isNotEmpty()) works else likely, channelChecks.takeIf { showChecks })
     }
-    val probeChannels = remember(shownRows) { shownRows.flatten().map { it.channel }.distinctBy { it.key } }
-    val latestProbeChannels = androidx.compose.runtime.rememberUpdatedState(probeChannels)
+    val probeChannels = remember(shownRows, foldedLocals, moreLocals, playingKey) {
+        shownRows.flatten().map { it.channel }.distinctBy { it.key }
+            .filter { moreLocals || it.key !in foldedLocals }
+            // One check a stream, however many times the playlist lists it.
+            .sortedWith(compareBy({ it.key != playingKey }, { it.key })).distinctBy(SportsChannelOrder::stream)
+    }
+    val checkOrder = remember(matches, likelihood) { sportsCheckOrder(matches, likelihood) }
+    val likelyChannels = remember(matches, likelihood) { sportsLikelyChannels(matches, likelihood) }
+    // Shows what's known; the streams are only opened from the Check button.
+    val openChecks = androidx.compose.runtime.rememberUpdatedState {
+        viewModel.openChannelChecks(ev.id, probeChannels, checkOrder, likelyChannels)
+    }
     val channelListState = remember(ev.id) { LazyListState() }
-    val watchFocus = remember(ev.id) { FocusRequester() }
-    val showWatch = (ev.state == GameState.PRE || ev.state == GameState.LIVE) && (matches.isNotEmpty() || hasChannels)
+    // A list keeps its place by the row at the top of it: when the order changes, a new first row
+    // would sit out of sight above. Until the highlight is in the list, it stays at the top.
+    var listFocused by remember(ev.id) { mutableStateOf(false) }
+    LaunchedEffect(ev.id, displayRows) {
+        if (!listFocused) channelListState.requestScrollToItem(0)
+    }
     val latestPlayingRow = androidx.compose.runtime.rememberUpdatedState(
         if (playingKey == null) -1 else displayRows.indexOfFirst { g -> g.any { it.channel.key == playingKey } }
     )
     // Back from watching one of these channels: the highlight goes back on it, wherever the
     // checks have moved it in the list (not on the top row).
     val playingRow = remember(ev.id) { FocusRequester() }
-    LaunchedEffect(ev.id, settings.autoCheckChannels) {
+    LaunchedEffect(ev.id) {
         delay(120)
         if (matches.isNotEmpty() && ev.state != GameState.POST) {
             val playing = latestPlayingRow.value
@@ -2034,14 +2088,14 @@ private fun GamePage(
                 androidx.compose.runtime.withFrameNanos { }
                 if (runCatching { playingRow.requestFocus() }.isSuccess) return@LaunchedEffect
             }
-            runCatching { if (showWatch) watchFocus.requestFocus() else first.requestFocus() }
-        } else runCatching { if (showWatch) watchFocus.requestFocus() else firstAction.requestFocus() }
+            runCatching { first.requestFocus() }
+        } else runCatching { firstAction.requestFocus() }
     }
-    DisposableEffect(lifecycleOwner, ev.id, settings.autoCheckChannels, ev.state, suspendChecks) {
+    DisposableEffect(lifecycleOwner, ev.id, ev.state, suspendChecks) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_RESUME -> if (!suspendChecks && !gameIsClosing.value && ev.state != GameState.POST) {
-                    viewModel.openChannelChecks(ev.id, latestProbeChannels.value, settings.autoCheckChannels)
+                    openChecks.value()
                 }
                 Lifecycle.Event.ON_PAUSE, Lifecycle.Event.ON_STOP, Lifecycle.Event.ON_DESTROY -> {
                     pendingPlay?.cancel()
@@ -2057,20 +2111,10 @@ private fun GamePage(
         }
     }
     // Candidate changes update the same lease; they must not undo a playback handoff's stop.
-    LaunchedEffect(lifecycleOwner, ev.id, probeChannels, settings.autoCheckChannels, ev.state, suspendChecks) {
+    LaunchedEffect(lifecycleOwner, ev.id, probeChannels, checkOrder, likelyChannels, guideRead, ev.state, suspendChecks) {
         if (!suspendChecks && !gameIsClosing.value && ev.state != GameState.POST &&
             lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
-            viewModel.openChannelChecks(ev.id, probeChannels, settings.autoCheckChannels)
-        }
-    }
-    LaunchedEffect(lifecycleOwner, ev.id, displayRows, showChecks, ev.state, channelListState, suspendChecks) {
-        if (suspendChecks || !showChecks || ev.state == GameState.POST) return@LaunchedEffect
-        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            snapshotFlow {
-                channelListState.layoutInfo.visibleItemsInfo.flatMap { item ->
-                    displayRows.getOrNull(item.index).orEmpty().map { it.channel.key }
-                }
-            }.distinctUntilChanged().collect { viewModel.prioritizeChannelChecks(it) }
+            openChecks.value()
         }
     }
     val elsewhere = remember(matches, inRegion) {
@@ -2084,41 +2128,24 @@ private fun GamePage(
     // Up from the first channel and Down from the lower team go to it (it sits off to the right,
     // so the TV would otherwise jump past it).
     val regionFocus = remember(ev.id) { FocusRequester() }
-    val sortFocus = remember(ev.id) { FocusRequester() }
+    val stopFocus = remember(ev.id) { FocusRequester() }
+    val stopButton = videoOn && windowInUse
     val recheckFocus = remember(ev.id) { FocusRequester() }
     val recheckButton = probeChannels.isNotEmpty() && (ev.state == GameState.PRE || ev.state == GameState.LIVE)
-    val canRecheck = recheckButton && !rechecking && probeChannels.any { channelChecks[it.key].needsRecheck() }
-    val recheckUnavailable = stringResource(R.string.iptv_sports_recheck_unavailable)
-    var sortSources by remember(ev.id) { mutableStateOf(false) }
-    var restoreSortFocus by remember(ev.id) { mutableStateOf(false) }
-    val sortButton = liveSettings != null && playlists != null
-    fun dismissSort() {
-        sortSources = false
-        restoreSortFocus = true
-    }
-    LaunchedEffect(sortSources, restoreSortFocus, sortButton) {
-        if (!sortSources && restoreSortFocus && sortButton && ev.state != GameState.POST) {
-            androidx.compose.runtime.withFrameNanos { }
-            sortFocus.requestFocus()
-            restoreSortFocus = false
+    val checkRunning = rechecking || probeChannels.any {
+        when (channelChecks[it.key]?.status) {
+            com.nuvio.tv.livetv.sports.probe.SportsProbeStatus.QUEUED, com.nuvio.tv.livetv.sports.probe.SportsProbeStatus.CHECKING -> true
+            else -> false
         }
     }
-    if (sortSources && sortButton && ev.state != GameState.POST) {
-        // The same Channel Order screen as Live TV settings and Sports settings.
-        BackupOrderDialog(
-            settings = checkNotNull(liveSettings), playlists = playlists.orEmpty(),
-            addonNames = { (viewModel.repo.liveStreamAddonNames() + addonNames).distinct() },
-            groupNames = viewModel::groupNames,
-            onUpdate = viewModel::updateLiveSettings, onDismiss = ::dismissSort,
-        )
+    val canRecheck = recheckButton && !checkRunning && !checksPaused && probeChannels.any { channelChecks[it.key].needsRecheck() }
+    val someUnchecked = probeChannels.any { (channelChecks[it.key]?.checkedAtMs ?: 0L) <= 0L }
+    val checkLabel = when {
+        !someUnchecked -> R.string.iptv_sports_recheck
+        checksEnded != null || rechecking -> R.string.iptv_sports_check_rest
+        else -> R.string.iptv_sports_check_channels
     }
-    // What each channel's guide says now (the "Watch on" list's coloured lines), checked every minute.
-    var guideNow by remember(ev.id) { mutableStateOf<Map<String, com.nuvio.tv.livetv.model.EpgProgram?>>(emptyMap()) }
-    val guideKeys = remember(matches) { matches.filter { it.channel.sourceId != SportsAddonSource.SOURCE_ID }.map { it.channel.key }.distinct() }
-    LaunchedEffect(ev.id, guideKeys, now / 60_000L) {
-        if (ev.state == GameState.POST || guideKeys.isEmpty()) return@LaunchedEffect
-        guideNow = runCatching { viewModel.repo.nowAndNext(guideKeys).mapValues { it.value.first } }.getOrDefault(guideNow)
-    }
+    val recheckUnavailable = stringResource(R.string.iptv_sports_recheck_unavailable)
     // The day's other games (the row across the top): OK on one opens it; the highlight stays on the row.
     val stripReq = remember { FocusRequester() }
     val top: @Composable () -> Unit = {
@@ -2194,27 +2221,23 @@ private fun GamePage(
                         Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        if (showWatch) SportsAction(
-                            stringResource(R.string.iptv_sports_watch_now),
-                            modifier = Modifier.padding(end = 6.dp).focusRequester(watchFocus).focusProperties {
-                                if (displayRows.isNotEmpty()) down = first
-                            },
-                        ) { onWatch(ev, displayRows.flatten()) }
-                        if (sortButton) SportsAction(
-                            androidx.compose.ui.res.stringResource(com.nuvio.tv.R.string.iptv_sports_sort_sources),
-                            modifier = Modifier.padding(end = 6.dp).focusRequester(sortFocus).focusProperties {
-                                if (displayRows.isNotEmpty()) down = first
-                            },
-                        ) { sortSources = true }
+                        if (stopButton) SportsAction("■  Stop", modifier = Modifier.padding(end = 6.dp).focusRequester(stopFocus).focusProperties {
+                            if (displayRows.isNotEmpty()) down = first
+                        }) {
+                            // The button goes away with the stream: the highlight moves first.
+                            runCatching { if (displayRows.isNotEmpty()) first.requestFocus() else firstAction.requestFocus() }
+                            pendingPlay?.cancel()
+                            viewModel.stopPlaying()
+                        }
                         if (recheckButton) SportsAction(
-                            stringResource(R.string.iptv_sports_recheck),
+                            stringResource(checkLabel),
                             modifier = Modifier.padding(end = 6.dp).focusRequester(recheckFocus).focusProperties { down = first },
                             enabled = canRecheck,
                         ) {
                             if (viewModel.recheckChannels(ev.id)) {
                                 manuallyChecked = true
-                                val next = if (sortButton) sortFocus else first
-                                runCatching { next.requestFocus() }
+                                // The button is off while the checks run.
+                                runCatching { first.requestFocus() }
                             } else LiveTvNotice.show(recheckUnavailable)
                         }
                         if (regionButton) RegionButton(
@@ -2227,11 +2250,13 @@ private fun GamePage(
             // "● 7 of 8 working · checked 2m ago": the stream check's result for the whole list, so the
             // rows only speak up when one has a problem.
             if (showChecks && displayRows.isNotEmpty()) {
-                val summary = if (manuallyChecked && checksPaused) {
-                    stringResource(R.string.iptv_sports_recheck_paused) to SportsLook.Dim
+                val summary = if (checksPaused) {
+                    stringResource(if (playingKey != null && settings.checkChannelsDuringPlayback) R.string.iptv_sports_check_waiting
+                        else R.string.iptv_sports_recheck_paused) to SportsLook.Dim
                 } else {
                     val keys = if (manuallyChecked) probeChannels.map { it.key } else displayRows.map { it.first().channel.key }
-                    checkSummary(keys.map { channelChecks[it] }, now)
+                    checkSummary(keys.map { channelChecks[it] }, now,
+                        ended = checksEnded ?: "Stopped for your stream".takeIf { playingKey != null && manuallyChecked })
                 }
                 summary?.let { (text, color) ->
                     Row(Modifier.padding(start = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -2249,12 +2274,13 @@ private fun GamePage(
                 matches.isNotEmpty() -> LazyColumn(
                     // The whole column (the rest scroll). Target the group: row 0 can be recycled after
                     // scrolling or returning from playback.
-                    Modifier.weight(1f, fill = false).focusRequester(first).keepFocusWhileHeld(horizontal = false),
+                    Modifier.weight(1f, fill = false).onFocusChanged { listFocused = it.hasFocus }.focusRequester(first).keepFocusWhileHeld(horizontal = false),
                     state = channelListState,
                     verticalArrangement = Arrangement.spacedBy(7.dp),
                     contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp)
                 ) {
-                    itemsIndexed(displayRows, key = { _, g -> g.first().channel.key }) { i, g ->
+                    // The row keeps its place in the list (and the highlight) when another of its copies leads.
+                    itemsIndexed(displayRows, key = { _, g -> g.minOf { it.channel.key } }) { i, g ->
                         val m = g[0]
                         val probe = channelChecks[m.channel.key]
                         SportsChannelRow(
@@ -2264,24 +2290,32 @@ private fun GamePage(
                             now = now,
                             eventStartMs = ev.startMs,
                             use24h = use24h,
-                            copies = g.drop(1),
+                            copies = g.drop(1).filter { SportsChannelOrder.stream(it.channel) != SportsChannelOrder.stream(m.channel) }
+                                .distinctBy { SportsChannelOrder.stream(it.channel) },
                             probe = probe,
                             showProbe = showChecks || probe?.failedOver == true,
                             probePosition = i.takeIf { showChecks },
                             best = m.channel.key == bestKey,
                             guide = if (ev.state == GameState.POST || m.channel.sourceId == SportsAddonSource.SOURCE_ID) null
                                 else guideLine(ev, m, guideNow[m.channel.key], now, use24h),
-                            modifier = (if (i == 0 && (regionButton || sortButton || canRecheck))
+                            modifier = (if (i == 0 && (regionButton || stopButton || canRecheck))
                                 Modifier.focusProperties {
                                     up = when {
-                                        sortButton -> sortFocus
                                         canRecheck -> recheckFocus
+                                        stopButton -> stopFocus
                                         else -> regionFocus
                                     }
                                 } else Modifier)
                                 .then(if (playingKey != null && g.any { it.channel.key == playingKey }) Modifier.focusRequester(playingRow) else Modifier),
                             starting = startingKey == m.channel.key,
-                            onClick = { playAfterChecks(m.channel.key) { onChoose(m) } }
+                            onClick = { playAfterChecks(m.channel) { onChoose(m) } }
+                        )
+                    }
+                    if (foldedLocalRows > 0) item(key = "more-locals") {
+                        SportsAction(
+                            if (moreLocals) "Fewer local stations"
+                            else "+ $foldedLocalRows more local " + (if (foldedLocalRows == 1) "station" else "stations"),
+                            onClick = { moreLocals = !moreLocals }
                         )
                     }
                     if (regionChoice.isNotBlank() && !noneInRegion && elsewhere > 0) item(key = "other-regions") {
@@ -2323,11 +2357,18 @@ private fun GamePage(
             if (ev.state == GameState.POST) {
                 val m = f()
                 item { SportsAction("Watch live channel", modifier = m, onClick = onWatchLiveChannel) }
+                if (videoOn && windowInUse) item(key = "stop") {
+                    SportsAction("■  Stop", onClick = {
+                        runCatching { firstAction.requestFocus() }
+                        pendingPlay?.cancel()
+                        viewModel.stopPlaying()
+                    })
+                }
             }
             val replay = matches.firstOrNull { it.catchup }
             if (replay != null && (ev.state == GameState.LIVE || ev.state == GameState.POST)) {
                 val m = f()
-                item { SportsAction("⏮  From start", modifier = m, onClick = { playAfterChecks { onFromStart(replay) } }) }
+                item { SportsAction("⏮  From start", modifier = m, onClick = { playAfterChecks(replay.channel) { onFromStart(replay) } }) }
             }
             if (ev.state == GameState.PRE && ev.hasTime) {
                 val m = f()

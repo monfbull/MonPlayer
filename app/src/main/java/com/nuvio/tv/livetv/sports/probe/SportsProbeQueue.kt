@@ -51,6 +51,7 @@ internal class SportsProbeQueue(
     private var automatic = false
     private var requested = false
     private var probeTimeoutMs: Long? = null
+    private var gameEndsAtMs: Long? = null
     // The value records whether the previous result calls for the longer probe.
     private val pendingRecheck = mutableMapOf<String, Boolean>()
     private var closed = false
@@ -65,6 +66,19 @@ internal class SportsProbeQueue(
     // connection limit and get the next channel change refused.
     private var quietUntilMs = 0L
     private var lastPlayingKey: String? = null
+    /** With nothing playing: no more checks until then, after the provider refused one. */
+    private var refusedUntilMs = 0L
+
+    /** The channels most likely to have the game; set, the automatic check ends early (see [ended]). */
+    private var likely: Set<String>? = null
+    private val _ended = MutableStateFlow<String?>(null)
+    /** Why a check stops (or stopped) before every channel is checked; null while it has further to go. */
+    val ended: StateFlow<String?> = _ended.asStateFlow()
+
+    /** Started by the Check button: over once it has run, so later changes never start another. */
+    private var byButton = false
+    /** When each login (source) last had a check's connection open. */
+    private val lastChecks = HashMap<String, Long>()
 
     // This actor never gets replaced. A cancelled child must finish before its next iteration.
     private val worker: Job = scope.launch {
@@ -74,7 +88,13 @@ internal class SportsProbeQueue(
                 seed()
                 val channel = (priority + channels.keys).asSequence().distinct()
                     .mapNotNull { channels[it] }.firstOrNull { _results.value[it.key]?.status == SportsProbeStatus.QUEUED }
-                    ?: break
+                    ?: run {
+                        if (byButton && _results.value.values.none { it.status == SportsProbeStatus.DEFERRED }) {
+                            byButton = false
+                            requested = false
+                        }
+                        null
+                    } ?: break
                 val work = Work(Key(channel, pageEpoch), generation)
                 val permitted = permitted(channel)
                 if (!current(work)) continue
@@ -101,6 +121,10 @@ internal class SportsProbeQueue(
                     while (isActive && !closed && now() < quietUntilMs && playingChannelKey() == playingNow) delay(250)
                     continue
                 }
+                if (playingNow == null && now() < refusedUntilMs) {
+                    while (isActive && !closed && now() < refusedUntilMs && playingChannelKey() == null) delay(250)
+                    continue
+                }
                 val retryTimeout = pendingRecheck[channel.key] == true
                 _results.value = _results.value + (channel.key to SportsProbeResult(SportsProbeStatus.CHECKING))
                 val timeLimit = probeTimeoutMs
@@ -124,6 +148,7 @@ internal class SportsProbeQueue(
                             // Awaiting cancellation must not allow a later check to overlap cleanup.
                             if (!child.isCompleted) child.cancel()
                             child.join()
+                            lastChecks[channel.sourceId] = now()
                             active = null
                             activeWork = null
                         }
@@ -148,20 +173,33 @@ internal class SportsProbeQueue(
                 // A playback or account change can race a probe that has just finished.
                 if (cancelledForPriority || accountHoldReason(channel) != null) continue
                 val observed = result.copy(checkedAtMs = result.checkedAtMs.takeIf { it > 0 } ?: now())
-                val refused = result.detail?.let { d -> d.startsWith("HTTP 4") || d.startsWith("HTTP 509") || d.startsWith("Provider rate limited") } == true
+                // The provider turning the account away (Stream Finder's list). Not 404: that's one
+                // channel with no stream, common for a game's own channel before it starts, and no
+                // reason to hold every other check for a minute.
+                val refused = result.detail?.let { d ->
+                    REFUSAL_CODES.any { d == "HTTP $it" } || d.startsWith("Provider rate limited")
+                } == true
                 if (refused) android.util.Log.w("MonPlayerNet", "check refused: ${result.detail} (stream playing: ${playingChannelKey() != null})")
                 if (playingChannelKey() != null) quietUntilMs = now() + if (refused) REFUSED_QUIET_MS else BETWEEN_CHECKS_MS
+                else if (refused) refusedUntilMs = now() + REFUSED_IDLE_MS
                 val rechecked = pendingRecheck.remove(channel.key) != null
                 // A shortened autoplay check is not a full probe result for future pages.
                 completed[work.key] = if (budgetExpired) observed
-                    else cache.remember(historyKey, observed, now(), refreshAge = rechecked)
+                    else cache.remember(historyKey, observed, now(), refreshAge = rechecked, gameEndsAtMs = gameEndsAtMs)
                 seed()
             }
         }
     }
 
-    fun open(eventId: String, channels: List<LiveChannel>, automatic: Boolean, probeTimeoutMs: Long? = null) {
+    fun open(
+        eventId: String, channels: List<LiveChannel>, automatic: Boolean, probeTimeoutMs: Long? = null,
+        gameEndsAtMs: Long? = null,
+        /** The order to check in, and which channels count towards having found enough. */
+        order: List<String>? = null, likely: Set<String>? = null,
+    ) {
         if (closed) return
+        this.likely = likely
+        this.gameEndsAtMs = gameEndsAtMs
         val next = channels.distinctBy { it.key }.associateByTo(linkedMapOf()) { it.key }
         val newPage = event != eventId
         val changedChannels = this.channels != next
@@ -173,6 +211,7 @@ internal class SportsProbeQueue(
             if (newPage || changedAutomatic) {
                 pendingRecheck.clear()
                 requested = automatic
+                byButton = false
             } else {
                 pendingRecheck.keys.removeAll { key -> this.channels[key] != next[key] }
             }
@@ -184,8 +223,26 @@ internal class SportsProbeQueue(
             this.automatic = automatic
             this.probeTimeoutMs = probeTimeoutMs
         }
+        if (order != null) priority = order.distinct().filter { it in this.channels }
         refresh()
     }
+
+    /**
+     * The Check button. First the check that stops once it has found enough (see [endedBecause]);
+     * after that, or with nothing unchecked, everything that's left and what failed.
+     */
+    fun check(eventId: String): Boolean {
+        if (closed || event != eventId) return false
+        if (likely == null || requested || _ended.value != null || channels.keys.none { _results.value[it] == null }) return recheck(eventId)
+        requested = true
+        byButton = true
+        refresh()
+        return true
+    }
+
+    /** How long until the provider can be expected to have let go of the last check on [sourceId]. */
+    fun settleMs(sourceId: String): Long =
+        lastChecks[sourceId]?.let { (it + SETTLE_MS - now()).coerceIn(0L, SETTLE_MS) } ?: 0L
 
     /** Retry the current game's failed, unverified and unchecked streams. */
     fun recheck(eventId: String): Boolean {
@@ -252,6 +309,7 @@ internal class SportsProbeQueue(
 
     fun stop() {
         requested = false
+        byButton = false
         pendingRecheck.clear()
         cancelCurrent()
         seed()
@@ -314,6 +372,8 @@ internal class SportsProbeQueue(
         val playing = playingChannelKey()
         val time = now()
         val values = linkedMapOf<String, SportsProbeResult>()
+        _ended.value = endedBecause(time)
+        val enough = requested && _ended.value != null
         var blocked = false
         for (channel in channels.values) {
             val key = Key(channel, pageEpoch)
@@ -338,11 +398,12 @@ internal class SportsProbeQueue(
             }
             if (observed?.status == SportsProbeStatus.WORKING) {
                 pendingRecheck.remove(channel.key)
-                completed[key] = cache.remember(historyKey, observed, time)
+                completed[key] = cache.remember(historyKey, observed, time, gameEndsAtMs = gameEndsAtMs)
             }
             val value = observed?.takeIf { previous?.failedOver != true || it.playbackVerified } ?: previous
                 ?: when {
                     !requested && channel.key !in pendingRecheck -> null
+                    enough && channel.key !in pendingRecheck && activeWork?.key != key -> null
                     waiting -> deferred("Video playing").also { blocked = true }
                     channel.key == playing -> deferred("Video info pending")
                     else -> accountHoldReason(channel)?.let { reason ->
@@ -359,14 +420,46 @@ internal class SportsProbeQueue(
         _rechecking.value = pendingRecheck.keys.any { values[it]?.waitingForAccount != true }
     }
 
+    /**
+     * The point is a few good streams of this game, not a check of every channel: it ends with
+     * [ENOUGH_GOOD] working in FHD or better among the likely ones, or after [MAX_CHECKS] checks.
+     */
+    private fun endedBecause(time: Long): String? {
+        val counted = likely ?: return null
+        var good = 0
+        var checked = 0
+        for (channel in channels.values) {
+            val result = observation(channel)?.takeIf { it.status == SportsProbeStatus.WORKING }
+                ?: completed[Key(channel, pageEpoch)] ?: cache.find(historyKeys.getValue(channel.key), time) ?: continue
+            if (result.status == SportsProbeStatus.DEFERRED) continue
+            checked++
+            if (channel.key in counted && result.status == SportsProbeStatus.WORKING && result.height >= GOOD_HEIGHT) good++
+        }
+        return when {
+            checked >= channels.size -> null
+            good >= ENOUGH_GOOD -> "Found $good good streams"
+            checked >= MAX_CHECKS -> "Stopped after $checked checks"
+            else -> null
+        }
+    }
+
     private fun deferred(message: String) = SportsProbeResult(SportsProbeStatus.DEFERRED, detail = message)
 
     companion object {
+        const val ENOUGH_GOOD = 3
+        const val MAX_CHECKS = 12
+        /** The owner's choice (2026-12-23). Streams opened 2.4, 5.5 and 6.4 s after checks were cut by the provider, so this may be short. */
+        const val SETTLE_MS = 5_000L
+        private const val GOOD_HEIGHT = 900
         /** How long a picked channel waits for a cancelled check before it starts anyway. */
         const val HANDOFF_WAIT_MS = 1_000L
         /** While a stream is playing: the gap between checks, after a channel change, and after the provider refuses one. */
-        const val BETWEEN_CHECKS_MS = 2_500L
+        // 1 s, as Stream Finder spaces its checks: a check is now one short read, not a full stream open.
+        const val BETWEEN_CHECKS_MS = 1_000L
         const val SWITCH_QUIET_MS = 8_000L
         const val REFUSED_QUIET_MS = 60_000L
+        /** After a refusal with nothing playing. */
+        const val REFUSED_IDLE_MS = 15_000L
+        private val REFUSAL_CODES = listOf(401, 403, 429, 458, 503, 509)
     }
 }

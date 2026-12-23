@@ -26,7 +26,7 @@ class SportsGameSourceOrderTest {
     private val groups = SportsMatcher.groupCopies(listOf(backup, low, another, high, addon))
     private val bySource = SportsChannelSort.from(LiveTvSettings(backupSourceOrder = chosen.joinToString("\n")))
 
-    @Test fun sourcePriorityPrecedesHealthAndQualityAndEverySelectedCopyRemainsTheOriginal() {
+    @Test fun workingComesBeforeYourOrderAndEverySelectedCopyRemainsTheOriginal() {
         val checks = listOf(low, backup, addon, high).associate {
             it.channel.key to SportsProbeResult(SportsProbeStatus.WORKING)
         }
@@ -35,7 +35,7 @@ class SportsGameSourceOrderTest {
         val rows = ranked(checks)
         assertEquals(listOf(addon, high, low, backup, another), rows)
         assertSame(high, rows[1])
-        assertEquals(listOf(addon, low, high, backup, another), ranked(checks +
+        assertEquals(listOf(addon, low, backup, another, high), ranked(checks +
             (high.channel.key to SportsProbeResult(SportsProbeStatus.UNAVAILABLE))))
     }
 
@@ -46,7 +46,7 @@ class SportsGameSourceOrderTest {
         assertSame(groups, sportsGameChannelRows(groups, emptyMap(), false, false, SportsChannelSort()))
     }
 
-    @Test fun advancedRowsUseMeasuredResolutionBeforeHealthAndKeepManualPicksFirst() {
+    @Test fun manualPicksThenWorkingInYourQualityOrderThenUncheckedThenBroken() {
         val picked = addon.copy(score = 200)
         val sort = SportsChannelSort.from(LiveTvSettings(backupQualityOrder = "FHD,4K,SD"))
         val checks = mapOf(
@@ -58,7 +58,7 @@ class SportsGameSourceOrderTest {
             listOf(listOf(backup, low, another, high, picked)), checks,
             automatic = true, bestChannelFirst = true, channelSort = sort,
         )
-        assertEquals(listOf(picked, another, low, backup, high), rows.map { it.single() })
+        assertEquals(listOf(picked, another, high, backup, low), rows.map { it.single() })
     }
 
     @Test fun appliedDefaultOrderIsExplicitNewSourcesAreAppendedAndResetOnlyClearsSourcePriority() {

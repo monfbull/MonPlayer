@@ -404,7 +404,7 @@ internal fun LiveTvSettingsContent(
     ) {
         SettingsDetailHeader(
             title = context.getString(page.title),
-            subtitle = if (status.loading && !flat) (status.message ?: context.getString(R.string.iptv_settings_updating)) else context.getString(page.subtitle)
+            subtitle = if (status.loading && !flat) (status.line ?: context.getString(R.string.iptv_settings_updating)) else context.getString(page.subtitle)
         )
         // Live TV switched off (Settings → Menu & Features): say so, with a way to turn it back on.
         if (!s.showInSidebar) {
@@ -447,7 +447,7 @@ internal fun LiveTvSettingsContent(
             if (show(LiveTvPage.MAIN)) item(key = "sources") {
                 LiveSection(
                     title = context.getString(R.string.iptv_settings_playlists_guides),
-                    summary = if (status.loading) (status.message ?: context.getString(R.string.iptv_settings_updating))
+                    summary = if (status.loading) (status.line ?: context.getString(R.string.iptv_settings_updating))
                     else context.getString(R.string.iptv_settings_source_counts, context.resources.getQuantityString(R.plurals.iptv_settings_playlist_count, playlists.size, playlists.size), context.resources.getQuantityString(R.plurals.iptv_settings_guide_count, epgs.size, epgs.size)),
                     icon = Icons.AutoMirrored.Filled.PlaylistPlay,
                     open = "sources" in open,
@@ -460,7 +460,7 @@ internal fun LiveTvSettingsContent(
                         leadingIcon = Icons.Default.PhoneAndroid,
                         onClick = { dialog = LiveDialog.AddFromPhone }
                     )
-                    if (status.loading) LoadingLine(status.message ?: context.getString(R.string.iptv_settings_updating))
+                    if (status.loading) LoadingLine(status.line ?: context.getString(R.string.iptv_settings_updating))
                     playlists.forEach { pl ->
                         val account = accounts[pl.id]
                         val expiring = pl.enabled && account?.expiringSoon() == true

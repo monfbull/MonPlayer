@@ -40,6 +40,19 @@ public final class LiveCadenceVideoRenderer extends MediaCodecVideoRenderer {
                 evaluation.discardReasons | DecoderReuseEvaluation.DISCARD_REASON_APP_OVERRIDE);
     }
 
+    /**
+     * MonPlayer: Amlogic decoders handed a new screen in the middle of a 4K stream can show one
+     * picture on it and then stop, with the sound going on. A 4K stream gets a new decoder on the
+     * new screen instead, fed from the same download: no new connection to the provider.
+     */
+    @Override
+    protected boolean codecNeedsSetOutputSurfaceWorkaround(String name) {
+        Format format = getCodecInputFormat();
+        return super.codecNeedsSetOutputSurfaceWorkaround(name)
+                || (format != null && format.height > 1080
+                    && com.nuvio.tv.livetv.multiview.MultiviewVideoWindows.INSTANCE.isAmlogic());
+    }
+
     private static float effectiveRate(Format format) {
         if (format.frameRate != Format.NO_VALUE) return format.frameRate;
         return format.initializationData.isEmpty() ? -1f

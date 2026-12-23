@@ -1147,8 +1147,13 @@ internal fun SportsChannelRow(
                     if (tier != null) QualityBadge(tier, quality?.sizeMeasured == true, accent)
                     if (rate != null) QualityBadge(rate, quality?.rateMeasured == true, accent)
                 }
+                if (showProbe) {
+                    val (state, stateColor) = com.nuvio.tv.livetv.sports.probe.checkState(probe)
+                    if (tier != null || rate != null) Spacer(Modifier.height(2.dp))
+                    LiveText(state, color = stateColor, size = 9.sp, weight = FontWeight.Black, maxLines = 1)
+                }
                 if (from.isNotEmpty()) {
-                    if (tier != null || rate != null) Spacer(Modifier.height(3.dp))
+                    if (!showProbe && (tier != null || rate != null)) Spacer(Modifier.height(3.dp))
                     LiveText(from, color = sub, size = 9.sp, weight = FontWeight.Bold, maxLines = 1)
                 }
             }

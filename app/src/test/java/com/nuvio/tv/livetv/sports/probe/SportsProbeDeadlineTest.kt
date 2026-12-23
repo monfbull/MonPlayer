@@ -25,7 +25,7 @@ import org.robolectric.annotation.Config
 @Config(manifest = Config.NONE, sdk = [34])
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class SportsProbeDeadlineTest {
-    @Test fun `actual adapter caps provider preparation at ten seconds normally and fifteen for a timeout recheck`() = runTest {
+    @Test fun `actual adapter caps provider preparation at five seconds normally and eight for a timeout recheck`() = runTest {
         val gateway = mockk<StalkerGateway>()
         var closed = 0
         coEvery { gateway.prepare(any<LiveChannel>(), false) } coAnswers {
@@ -36,19 +36,19 @@ class SportsProbeDeadlineTest {
             stalkerRef = StalkerStreamRef(StalkerContentKind.LIVE, "channel", "fixture"))
         val probe = AndroidSportsChannelProbe(RuntimeEnvironment.getApplication(), gateway)
         val observed = probe.check(channel)
-        assertEquals(10_000L, currentTime)
+        assertEquals(5_000L, currentTime)
         assertEquals(SportsProbeStatus.DEFERRED, observed.status)
         assertEquals(1, closed)
         val firstReport = LiveTvLoadReport.lines.value.last()
-        assertTrue(firstReport.contains("phase=resolving provider link; deadline=10000 ms"))
+        assertTrue(firstReport.contains("phase=resolving provider link; deadline=5000 ms"))
         assertFalse(firstReport.contains("fixture.invalid"))
         assertFalse(firstReport.contains("private-value"))
 
         val retryStartedAt = currentTime
         assertEquals(SportsProbeStatus.DEFERRED, probe.recheckTimeout(channel).status)
-        assertEquals(15_000L, currentTime - retryStartedAt)
+        assertEquals(8_000L, currentTime - retryStartedAt)
         assertEquals(2, closed)
-        assertTrue(LiveTvLoadReport.lines.value.last().contains("phase=resolving provider link; deadline=15000 ms"))
+        assertTrue(LiveTvLoadReport.lines.value.last().contains("phase=resolving provider link; deadline=8000 ms"))
     }
 
     @Test fun `provider and media phases share one budget`() = runTest {

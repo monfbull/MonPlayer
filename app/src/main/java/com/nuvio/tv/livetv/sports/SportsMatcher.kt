@@ -2011,9 +2011,15 @@ internal class SportsMatcher(
                 score >= 55 -> 1
                 else -> 0
             }
-            // Your own picks first; then your groups and region; then how sure and how good.
+            // Your own picks first; other languages last; then the picture size's tier, and inside a
+            // tier the network's own feed before local stations of it; then your groups and region,
+            // how sure and how good (see SportsChannelOrder).
+            val local = if (bestFirst) list.associate { it.channel.key to SportsChannelOrder.isLocal(it.channel) } else emptyMap()
             return if (bestFirst) list.sortedWith(
                 compareByDescending<ChannelMatch> { if (band(it.score) == 3) 1 else 0 }
+                    .thenBy { if (rank(it.channel) < 0) 1 else 0 }
+                    .thenByDescending { SportsChannelOrder.tier(quality(it).height) }
+                    .thenBy { if (local[it.channel.key] == true) 1 else 0 }
                     .thenByDescending { rank(it.channel) }
                     .thenByDescending { band(it.score) }
                     .thenByDescending { quality(it).height }

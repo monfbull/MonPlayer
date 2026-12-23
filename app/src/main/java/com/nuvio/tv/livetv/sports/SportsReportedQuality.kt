@@ -25,7 +25,13 @@ private fun broadQuality(token: String) = when (token.takeWhile { !it.isWhitespa
     else -> SportsReportedQuality(480, 0f, "SD")
 }
 
-internal fun reportedSportsQuality(name: String): SportsReportedQuality? {
+/** "SD | Rapid City | FOX" (South Dakota) or "US: ESPN": a region code in front, not a quality tag. */
+private val regionPrefix = Regex("^\\s*[A-Za-z]{2}\\s*[|:]\\s*")
+
+internal fun reportedSportsQuality(rawName: String): SportsReportedQuality? {
+    // Some playlists write the tag in small raised letters ("ᶠᴴᴰ"); NFKC turns them into plain ones.
+    val plain = if (rawName.all { it.code < 128 }) rawName else java.text.Normalizer.normalize(rawName, java.text.Normalizer.Form.NFKC)
+    val name = regionPrefix.replaceFirst(plain, "")
     val resolution = resolutionTag.find(name)
     if (resolution != null) {
         val height = resolution.groupValues[1].toInt()

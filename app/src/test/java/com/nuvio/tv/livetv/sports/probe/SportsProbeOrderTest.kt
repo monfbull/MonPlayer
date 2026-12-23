@@ -46,7 +46,7 @@ class SportsProbeOrderTest {
         val ranking = SportsChannelSort.from(LiveTvSettings(backupSourceOrder = "preferred\nsibling\nanother"))
         val unavailable = SportsProbeResult(SportsProbeStatus.UNAVAILABLE)
         val checks = mapOf(failed.channel.key to unavailable)
-        assertEquals(listOf(failed, sibling, other), sportsProbeChannelRows(groups, checks, automatic = true,
+        assertEquals(listOf(sibling, other, failed), sportsProbeChannelRows(groups, checks, automatic = true,
             channelSort = ranking).flatten())
 
         val failedOver = checks + (failed.channel.key to unavailable.copy(failedOver = true))
@@ -131,6 +131,51 @@ class SportsProbeOrderTest {
         assertEquals("SD", saved.label)
         assertEquals("Saved", saved.source)
         assertEquals(null, sportsRowQuality(match("Unknown"), null))
+    }
+
+    @Test
+    fun `the right game comes before quality and checked comes before unchecked`() {
+        val golf = match("golf 4K").copy(score = 60)
+        val maybe = match("maybe 4K").copy(score = 60)
+        val sureUnchecked = match("sure 4K")
+        val sureWorks = match("sure 1080p50")
+        val broken = match("broken 4K")
+        val groups = listOf(golf, maybe, sureUnchecked, sureWorks, broken).map(::listOf)
+        val works = SportsProbeResult(SportsProbeStatus.WORKING, 1920, 1080)
+        val checks = mapOf(golf.channel.key to works, sureWorks.channel.key to works,
+            broken.channel.key to SportsProbeResult(SportsProbeStatus.UNAVAILABLE))
+        val likelihood = mapOf(golf.channel.key to 2, maybe.channel.key to 1)
+        listOf(null, SportsChannelSort.from(LiveTvSettings(backupQualityOrder = "4K,FHD"))).forEach { sort ->
+            assertEquals(listOf(sureWorks, sureUnchecked, maybe, golf, broken), sportsProbeChannelRows(
+                groups, checks, automatic = true, channelSort = sort, likelihood = likelihood).flatten())
+        }
+    }
+
+    @Test
+    fun `with nothing checked the list still goes by the game, then the stated picture`() {
+        val golf = match("US: GOLF 4K"); val hd = match("US: NHL HD"); val fhd = match("US: NHL FHD"); val maybe = match("US: ESPN 4K")
+        val likelihood = mapOf(golf.channel.key to 2, maybe.channel.key to 1)
+        assertEquals(listOf(fhd, hd, maybe, golf),
+            sportsGameChannelRows(listOf(golf, maybe, hd, fhd).map(::listOf), emptyMap(), false, true, null, likelihood).flatten())
+    }
+
+    @Test
+    fun `the summary counts what was checked`() {
+        val works = SportsProbeResult(SportsProbeStatus.WORKING)
+        val down = SportsProbeResult(SportsProbeStatus.UNAVAILABLE)
+        val waiting = SportsProbeResult(SportsProbeStatus.QUEUED)
+        assertEquals(null, checkSummary(listOf(null, null), 0L))
+        assertEquals("Checking: 1 of 3 done", checkSummary(listOf(works, waiting, null), 0L)?.first)
+        assertEquals("2 of 3 checked · 1 works", checkSummary(listOf(works, down, null), 0L)?.first)
+        assertEquals("All 2 checked · 2 work", checkSummary(listOf(works, works), 0L)?.first)
+    }
+
+    @Test
+    fun `checks start with the likely game then the best stated picture`() {
+        val list = listOf("golf 4K", "sd SD", "plain", "hd 720p", "full 1080p", "big 4K").map(::match)
+        val golf = mapOf("golf 4K" to 2)
+        assertEquals(listOf("big 4K", "full 1080p", "plain", "hd 720p", "sd SD", "golf 4K"), sportsCheckOrder(list, golf))
+        assertEquals(list.map { it.channel.key }.toSet() - "golf 4K", sportsLikelyChannels(list, golf))
     }
 
     private fun match(key: String) = ChannelMatch(

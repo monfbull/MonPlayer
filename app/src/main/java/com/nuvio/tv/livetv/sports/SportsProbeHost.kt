@@ -82,6 +82,7 @@ class SportsProbeHost @Inject constructor(
     private var eventCache: EventCache? = null
     internal val results get() = queue.results
     internal val blockedByPlayback get() = queue.blockedByPlayback
+    internal val checksEndedBecause get() = queue.ended
     internal val rechecking get() = queue.rechecking
 
     private var guideCandidates = emptyList<LiveChannel>()
@@ -154,7 +155,7 @@ class SportsProbeHost @Inject constructor(
         }) {
             val next = repository.settings.value.autoCheckChannels
             if (automatic != next) {
-                if (!next && !checkingAutoplay) queue.stop()
+                if (!next) queue.stop()
                 if (guideSource != null) gameId?.let { queue.open(it, guideCandidates, next) }
             }
             automatic = next
@@ -194,7 +195,8 @@ class SportsProbeHost @Inject constructor(
     private fun matchesByKey(id: String): Map<String, LiveChannel> =
         repository.matches.value[id].orEmpty().associate { it.channel.key to it.channel }
 
-    internal fun open(id: String, candidates: List<LiveChannel>, automatic: Boolean, probeTimeoutMs: Long? = null) {
+    internal fun open(id: String, candidates: List<LiveChannel>,
+        order: List<String>? = null, likely: Set<String>? = null) {
         if (guideSource != null && candidates.distinctBy { it.key }.size < 2) {
             gameId?.let(::close)
             return
@@ -208,30 +210,21 @@ class SportsProbeHost @Inject constructor(
             if (guideSource == null) rebuildSourceIndex()
         }
         if (guideSource != null) guideCandidates = candidates
-        queue.open(id, candidates, if (guideSource != null) repository.settings.value.autoCheckChannels else automatic, probeTimeoutMs)
+        // A game's streams are only checked from its Check button: checks shortly before a stream is
+        // opened got it cut by the provider. The guide's grouped stations keep the setting.
+        queue.open(id, candidates, automatic = guideSource != null && repository.settings.value.autoCheckChannels,
+            order = order, likely = likely, gameEndsAtMs = if (guideSource != null) null else event(id)?.let { game ->
+                // The league's usual length, and an hour over for extra time and a late finish.
+                game.startMs + ((SportsCatalog.league(game.leagueId)?.minutes ?: 180) + 60) * 60_000L
+            })
     }
 
-    private var checkingAutoplay = false
+    /** What's already known about a stream (checked or played earlier): opens nothing. */
+    internal fun known(channel: LiveChannel): SportsProbeResult? =
+        probeHistory.cache.find(com.nuvio.tv.livetv.sports.probe.SportsProbeCache.key(openingProfile, channel), System.currentTimeMillis())
 
-    internal suspend fun checkForAutoplay(id: String, candidates: List<LiveChannel>): Map<String, SportsProbeResult> {
-        checkingAutoplay = true
-        try {
-            open(id, candidates, automatic = true, probeTimeoutMs = SportsAutoplay.PER_STREAM_MS)
-            withTimeoutOrNull(SportsAutoplay.checkWindow(candidates.size)) {
-                results.first { checks ->
-                    candidates.all { candidate ->
-                        val check = checks[candidate.key]
-                        check != null && check.status != SportsProbeStatus.QUEUED &&
-                            check.status != SportsProbeStatus.CHECKING && !check.waitingForAccount
-                    }
-                }
-            }
-            return results.value
-        } finally {
-            checkingAutoplay = false
-            close(id)
-        }
-    }
+    /** How long to leave the provider alone before opening [channel], after checks on the same login. */
+    internal fun settleMs(channel: LiveChannel): Long = queue.settleMs(channel.sourceId)
 
     internal fun close(id: String) {
         if (gameId != id) return
@@ -250,12 +243,10 @@ class SportsProbeHost @Inject constructor(
         return selectCheckedFeed(eligible, results.value) ?: preferred
     }
 
-    internal fun prioritize(keys: List<String>) = queue.prioritize(keys)
-
     internal fun recheck(id: String): Boolean {
         if (guideSource != null || gameId != id) return false
         val state = event(id)?.state
-        return (state == GameState.PRE || state == GameState.LIVE) && queue.recheck(id)
+        return (state == GameState.PRE || state == GameState.LIVE) && queue.check(id)
     }
 
     internal fun stop() {
@@ -268,14 +259,8 @@ class SportsProbeHost @Inject constructor(
         queue.stopAndJoin()
     }
 
-    internal fun previewCheckResumption(): () -> Unit {
-        val eventId = gameId ?: return {}
-        return {
-            if (gameId == eventId && repository.settings.value.autoCheckChannels) {
-                queue.resume(eventId)
-            }
-        }
-    }
+    /** A stream was picked: the game's check is over. The Check button still works. */
+    internal fun endAutomaticChecks() = queue.stop()
 
     /** Capture the original selection before waiting for network cleanup. */
     internal fun playbackGuard(candidate: LiveChannel, replay: Boolean = false): () -> Boolean {

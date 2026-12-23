@@ -337,6 +337,8 @@ class EpgSourceWriterTest {
 
     private fun assertClean() {
         assertFalse(database.writableDatabase.inTransaction())
+        // An updated guide's old listings are deleted in the background; do it now.
+        database.compact()
         assertEquals(0L, scalar("SELECT COUNT(*) FROM guide_ch WHERE state IN (0,3)"))
         assertEquals(0L, scalar("SELECT COUNT(*) FROM listings l LEFT JOIN guide_ch g ON g.gid = l.gid WHERE g.gid IS NULL"))
     }

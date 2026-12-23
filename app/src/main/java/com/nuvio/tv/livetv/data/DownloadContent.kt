@@ -62,7 +62,7 @@ internal object DownloadContent {
     }
 
     private fun rawFingerprint(file: File): String = file.inputStream().use { digest(it) }
-    private fun decodedFingerprint(file: File): String = openDecoded(file).use { digest(it) }
+    fun decodedFingerprint(file: File): String = openDecoded(file).use { digest(it) }
 
     private fun openDecoded(file: File): InputStream {
         val input = BufferedInputStream(file.inputStream(), 64 * 1024)

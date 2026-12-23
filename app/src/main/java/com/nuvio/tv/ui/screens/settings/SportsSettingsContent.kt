@@ -65,7 +65,7 @@ private enum class ChannelCheckMode(val title: String, val shortLabel: String, v
     WHILE_WATCHING(
         "Auto with preview",
         "With preview",
-        "Check while live video plays if that IPTV login has a spare connection."
+        "Also check while live video plays, from the guide or with the Check button on a game, if that IPTV login has a spare connection."
     )
 }
 
@@ -100,7 +100,7 @@ internal fun ChannelChecksSetting(repo: com.nuvio.tv.livetv.sports.SportsReposit
             open = false
         },
         onDismiss = { open = false },
-        subtitle = "Checks run on game pages and on grouped stations in the TV guide."
+        subtitle = "Automatic on grouped stations in the TV guide. A game's channels are only checked with its Check button."
     )
 }
 
@@ -239,14 +239,6 @@ fun SportsSettingsContent(
                         value = stringResource(s.gameAutoplay.titleResource()),
                         onClick = { dialog = "gameAutoplay" },
                     )
-                    if (s.gameAutoplay == SportsAutoplayMode.CHECK) {
-                        SettingsActionRow(
-                            title = stringResource(R.string.iptv_sports_autoplay_limit),
-                            subtitle = stringResource(R.string.iptv_sports_autoplay_limit_hint),
-                            value = s.gameAutoplayChecks.toString(),
-                            onClick = { dialog = "gameAutoplayChecks" },
-                        )
-                    }
                     ChannelChecksSetting(viewModel.repo)
                 }
             }
@@ -370,13 +362,6 @@ fun SportsSettingsContent(
             },
             selectedValue = s.gameAutoplay,
             onOptionSelected = { mode -> update { it.copy(gameAutoplayChoice = mode) }; dialog = null },
-            onDismiss = { dialog = null },
-        )
-        "gameAutoplayChecks" -> SettingsSingleChoiceDialog(
-            title = stringResource(R.string.iptv_sports_autoplay_limit),
-            options = SportsAutoplay.checkChoices.map { SettingsPickerOption(it, it.toString()) },
-            selectedValue = s.gameAutoplayChecks,
-            onOptionSelected = { count -> update { it.copy(gameAutoplayChecks = count) }; dialog = null },
             onDismiss = { dialog = null },
         )
         "channelOrder" -> {

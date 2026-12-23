@@ -27,6 +27,23 @@ import com.nuvio.tv.livetv.player.LiveDns
 import com.nuvio.tv.livetv.sports.probe.SportsProbeHlsPlaylistParserFactory
 import com.nuvio.tv.livetv.stalker.StalkerMediaPolicy
 
+/**
+ * MonPlayer: the player's own quick retries (within a second or two) only make a provider that
+ * just refused the stream refuse longer. A refusal goes straight to the reconnect, which waits.
+ */
+@OptIn(UnstableApi::class)
+private object LiveLoadErrorHandlingPolicy : DefaultLoadErrorHandlingPolicy() {
+    override fun getRetryDelayMsFor(loadErrorInfo: LoadErrorHandlingPolicy.LoadErrorInfo): Long =
+        if (generateSequence<Throwable>(loadErrorInfo.exception) { it.cause }.take(6).any(::isProviderRefusal)) C.TIME_UNSET
+        else super.getRetryDelayMsFor(loadErrorInfo)
+}
+
+/** The provider turning the account away for now, as opposed to a channel that isn't there. */
+@OptIn(UnstableApi::class)
+internal fun isProviderRefusal(error: Throwable): Boolean =
+    (error as? androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException)?.responseCode in
+        setOf(401, 403, 429, 456, 458, 509)
+
 private const val PROBE_PROGRESSIVE_CHECK_INTERVAL_BYTES = 64 * 1024
 
 @OptIn(UnstableApi::class)
@@ -118,6 +135,7 @@ internal class LiveTvMediaSourceBuilder(
                         setLoadErrorHandlingPolicy(ProbeLoadErrorHandlingPolicy)
                     } else {
                         setPlaylistParserFactory(LenientHlsPlaylistParserFactory())
+                        if (isLive) setLoadErrorHandlingPolicy(LiveLoadErrorHandlingPolicy)
                     }
                 }
                 .setExtractorFactory(
@@ -149,7 +167,10 @@ internal class LiveTvMediaSourceBuilder(
                 .createMediaSource(item)
         }
         return DefaultMediaSourceFactory(transport, extractors)
-            .apply { if (requireMediaPreparation) setLoadErrorHandlingPolicy(ProbeLoadErrorHandlingPolicy) }
+            .apply {
+                if (requireMediaPreparation) setLoadErrorHandlingPolicy(ProbeLoadErrorHandlingPolicy)
+                else if (isLive) setLoadErrorHandlingPolicy(LiveLoadErrorHandlingPolicy)
+            }
             .createMediaSource(item)
     }
 

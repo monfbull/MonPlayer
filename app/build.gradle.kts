@@ -318,10 +318,17 @@ afterEvaluate {
     }
 }
 
+// MonPlayer: debug builds are for trying a change on the TV, so they skip the lint check that
+// Android adds to every non-debuggable build. Release builds still run it.
+tasks.matching { it.name.contains("LintVital", ignoreCase = true) && it.name.contains("FullDebug") }
+    .configureEach { enabled = false }
+
 composeCompiler {
-    // Enable Compose compiler metrics for performance analysis
-    metricsDestination = layout.buildDirectory.dir("compose_metrics")
-    reportsDestination = layout.buildDirectory.dir("compose_reports")
+    // Compose compiler metrics for performance analysis: only with -PcomposeReports.
+    if (project.hasProperty("composeReports")) {
+        metricsDestination = layout.buildDirectory.dir("compose_metrics")
+        reportsDestination = layout.buildDirectory.dir("compose_reports")
+    }
     stabilityConfigurationFiles.add(rootProject.layout.projectDirectory.file("compose_stability_config.conf"))
 }
 

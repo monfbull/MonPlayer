@@ -94,6 +94,25 @@ internal fun guideLine(ev: SportsEvent, m: ChannelMatch, onNow: EpgProgram?, now
     }
 }
 
+/**
+ * How likely [m] is to be showing [ev], best first: 0 sure, 1 maybe, 2 the guide says something
+ * else is on it now (golf, during a hockey game). A channel named after the game itself is never
+ * moved down for what its guide says, nor is one whose guide names the league, sport or a team.
+ */
+internal fun gameLikelihood(ev: SportsEvent, m: ChannelMatch, onNow: EpgProgram?, now: Long): Int {
+    val p = m.program
+    if (p != null && now >= p.startMs && now < p.stopMs) return if (m.sure) 0 else 1
+    val usual = if (m.sure) 0 else 1
+    val title = onNow?.title?.takeIf { it.isNotBlank() } ?: return usual
+    if (ev.state != GameState.LIVE || (m.sure && m.how == "Channel name")) return usual
+    // Its listing for the game is over: games run late, so that alone says nothing.
+    if (p != null && p.startMs <= now) return usual
+    val text = SportsCatalog.norm(title)
+    val league = SportsCatalog.league(ev.leagueId)
+    val names = listOfNotNull(league?.name, league?.short, league?.sport?.label) + ev.sides.map { it.team.name }
+    return if (names.any { it.isNotBlank() && SportsCatalog.hasWord(text, SportsCatalog.norm(it).trim()) }) usual else 2
+}
+
 /** A coloured dot and the guide's words, on one line. */
 @Composable
 internal fun GuideLineText(

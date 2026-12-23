@@ -31,6 +31,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -40,6 +41,7 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -234,6 +236,24 @@ class LiveTvViewModel @Inject constructor(
     ) { slots, events, matches, updated, time ->
         EventGuidePrograms.infer(slots, events, matches, updated, time)
     }.distinctUntilChanged()
+
+    /**
+     * The games the guide's shows are matched to (see GuideGames). Scores move every few seconds
+     * while games are on; the guide only needs who plays when, so it looks at most every 15 s and
+     * nothing downstream runs unless a game was added, moved or dropped.
+     */
+    internal val guideGames: StateFlow<com.nuvio.tv.livetv.sports.GuideGames> = combine(
+        sportsRepository.known, sportsRepository.settings.map { it.showInSidebar }.distinctUntilChanged()
+    ) { events, on -> if (on) events else emptyList() }
+        .conflate()
+        .transform { events ->
+            emit(com.nuvio.tv.livetv.sports.GuideGames.from(events, System.currentTimeMillis()))
+            if (events.isNotEmpty()) delay(15_000)
+        }
+        .distinctUntilChanged()
+        .map { com.nuvio.tv.livetv.sports.GuideGames(it) }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), com.nuvio.tv.livetv.sports.GuideGames.NONE)
 
     private val guideListings = combine(
         programs,
@@ -531,7 +551,7 @@ class LiveTvViewModel @Inject constructor(
         }.also { guideProbe = it }
         val owner = Any()
         guideProbeOwner = owner
-        probe.open(key, feeds, automatic = true)
+        probe.open(key, feeds)
         try {
             probe.results.collect { onResults(it) }
         } finally {

@@ -18,7 +18,7 @@ class SportsProbeHistory @Inject constructor() {
 }
 
 internal class SportsProbeCache {
-    private data class Entry(val result: SportsProbeResult, val savedAt: Long)
+    private data class Entry(val result: SportsProbeResult, val savedAt: Long, val keepMs: Long = RETENTION_MS)
 
     private val entries = object : LinkedHashMap<String, Entry>(16, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Entry>?) = size > MAX_ENTRIES
@@ -29,13 +29,17 @@ internal class SportsProbeCache {
     @Synchronized
     fun find(key: String, now: Long): SportsProbeResult? {
         val entry = entries[key] ?: return null
-        if (now - entry.savedAt in 0 until RETENTION_MS) return entry.result
+        if (now - entry.savedAt in 0 until entry.keepMs) return entry.result
         entries.remove(key)
         return null
     }
 
     @Synchronized
-    fun remember(key: String, result: SportsProbeResult, now: Long, refreshAge: Boolean = false): SportsProbeResult {
+    fun remember(
+        key: String, result: SportsProbeResult, now: Long, refreshAge: Boolean = false,
+        /** When the game being checked for is expected to end, if known: a working stream is remembered until then. */
+        gameEndsAtMs: Long? = null,
+    ): SportsProbeResult {
         if (result.status !in COMPLETED) return result
         val old = find(key, now)
         // A stream check cannot overturn a playback failure. A new rendered playback can.
@@ -43,7 +47,7 @@ internal class SportsProbeCache {
         val saved = if (result.playbackVerified) result.copy(playbackVerified = false, detail = null) else result
         // Playback state can emit repeatedly. Only new evidence starts a new retention window.
         if (!refreshAge && old != null && old.copy(checkedAtMs = saved.checkedAtMs) == saved) return old
-        entries[key] = Entry(saved, now)
+        entries[key] = Entry(saved, now, keepFor(saved, now, gameEndsAtMs))
         return saved
     }
 
@@ -58,6 +62,20 @@ internal class SportsProbeCache {
 
     companion object {
         const val RETENTION_MS = 60 * 60_000L
+        /** A stream that failed or couldn't be judged is tried again after this (the game may have started). */
+        const val FAILED_RETENTION_MS = 10 * 60_000L
+        private const val LONGEST_GAME_MS = 8 * 60 * 60_000L
+
+        /**
+         * MonPlayer: a working stream is remembered for the length of the game it was checked for
+         * (an hour when that isn't known), so going back to the game opens no streams again.
+         */
+        internal fun keepFor(result: SportsProbeResult, now: Long, gameEndsAtMs: Long?): Long = when {
+            result.failedOver -> RETENTION_MS
+            result.status == SportsProbeStatus.WORKING || result.status == SportsProbeStatus.PROTECTED ->
+                maxOf(RETENTION_MS, minOf((gameEndsAtMs ?: 0L) - now, LONGEST_GAME_MS))
+            else -> FAILED_RETENTION_MS
+        }
         private const val MAX_ENTRIES = 128
         private val COMPLETED = setOf(SportsProbeStatus.WORKING, SportsProbeStatus.UNAVAILABLE,
             SportsProbeStatus.UNVERIFIED, SportsProbeStatus.PROTECTED)

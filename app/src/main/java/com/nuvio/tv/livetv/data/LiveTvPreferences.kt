@@ -755,7 +755,8 @@ class LiveTvPreferences @Inject internal constructor(
             showChannelLogos = p[Keys.showLogos] ?: d.showChannelLogos,
             showPreview = p[Keys.showPreview] ?: d.showPreview,
             showProgramDetails = p[Keys.showDetails] ?: d.showProgramDetails,
-            showFavoritesGroup = p[Keys.showFavGroup] ?: d.showFavoritesGroup,
+            // MonPlayer has no Favorites category (the owner's choice), whatever was saved before.
+            showFavoritesGroup = false,
             showRecentGroup = p[Keys.showRecentGroup] ?: d.showRecentGroup,
             compactRows = p[Keys.compactRows] ?: d.compactRows,
             showProgramTimes = p[Keys.showProgramTimes] ?: d.showProgramTimes,

@@ -880,8 +880,9 @@ class EpgDatabase @Inject constructor(@ApplicationContext context: Context) :
             // Only once the save really went through (it can still fail here when storage is full).
             stored = ok
             closeStatements()
-            // The listings this file had before, a batch at a time.
-            runCatching { purgeDead() }
+            // The listings this file had before are deleted in the background: waiting for it here
+            // kept the new guide off the screen. (The next guide file read clears them first.)
+            clearUpLater()
             return gids.keys.associateWith { xid ->
                 val m = meta[xid]
                 StagedMeta(m?.get(0)?.toInt() ?: 0, m?.get(1) ?: 0L, m?.get(2)?.toInt() ?: 0, hasRows = xid !in countedOnly)
@@ -968,8 +969,9 @@ class EpgDatabase @Inject constructor(@ApplicationContext context: Context) :
                     // under it would make it skip some).
                     val moves = ArrayList<LongArray>()
                     db.rawQuery(
-                        "SELECT gid, rowid, start, stop, title FROM listings WHERE gid IN (${part.joinToString(",") { it.first.toString() }}) AND stop > ? AND stop <= ? ORDER BY gid, start",
-                        arrayOf(from.toString(), until.toString())
+                        "SELECT gid, rowid, start, stop, title FROM listings WHERE gid IN (${part.joinToString(",") { it.first.toString() }}) AND start < ? AND stop > ? AND stop <= ? ORDER BY gid, start",
+                        // The start too: without it every show of the days ahead was looked at as well.
+                        arrayOf(until.toString(), from.toString(), until.toString())
                     ).use { c ->
                         while (c.moveToNext()) {
                             if (isPlaceholder(c.getString(4))) continue

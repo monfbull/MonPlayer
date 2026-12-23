@@ -44,42 +44,44 @@ internal fun SportsProbeStatusLine(result: SportsProbeResult?, now: Long, modifi
     )
 }
 
+/** A channel row's check state in a word or two, shown on every row while checks are in use. */
+internal fun checkState(result: SportsProbeResult?): Pair<String, Color> = when (result?.status) {
+    SportsProbeStatus.WORKING -> "✓ Works" to Color(0xFF5FD38D)
+    SportsProbeStatus.UNAVAILABLE -> "✕ Not working" to Color(0xFFFF9B95)
+    SportsProbeStatus.UNVERIFIED -> (if (result.detail == SPORTS_PROBE_TIMED_OUT) "No answer" else "Couldn't tell") to Color(0xFFF0C36A)
+    SportsProbeStatus.PROTECTED -> "Protected" to Color(0xFFF0C36A)
+    SportsProbeStatus.CHECKING -> "Checking…" to Color.White
+    SportsProbeStatus.QUEUED -> "Waiting" to SportsLook.Dim
+    SportsProbeStatus.DEFERRED -> (if (result.waitingForAccount) "On hold" else "Waiting") to SportsLook.Dim
+    null -> "Not checked" to SportsLook.Dim
+}
+
+private val CHECKED = setOf(SportsProbeStatus.WORKING, SportsProbeStatus.UNAVAILABLE,
+    SportsProbeStatus.UNVERIFIED, SportsProbeStatus.PROTECTED)
+
 /**
- * One line for the whole channel list's stream check, above the rows: "Checking channels…" while it
- * runs, then "7 of 8 working · checked 2m ago" (green when all work, amber when some don't).
- * Null before anything has been checked.
+ * One line for the whole channel list's stream check, above the rows: "Checking: 3 of 12 done"
+ * while it runs, then "All 12 checked · 10 work · 2m ago", or "3 of 12 checked · 3 work" when it
+ * was stopped ([ended]: why, "Found 3 good streams"). Null before anything has been checked.
  */
-internal fun checkSummary(results: List<SportsProbeResult?>, now: Long): Pair<String, Color>? {
-    val done = results.filterNotNull()
-    if (done.isEmpty()) return null
-    val busy = done.any { it.status == SportsProbeStatus.QUEUED || it.status == SportsProbeStatus.CHECKING }
-    val working = done.count { it.status == SportsProbeStatus.WORKING }
-    // Only a channel that was checked and found broken counts against the list. One the check
-    // couldn't finish (timed out, protected, waiting) is "not checked", not "not working".
-    val broken = done.count { it.status == SportsProbeStatus.UNAVAILABLE }
-    if (busy && working + broken == 0) return "Checking channels…" to SportsLook.Dim
+internal fun checkSummary(results: List<SportsProbeResult?>, now: Long, ended: String? = null): Pair<String, Color>? {
     val total = results.size
-    val notChecked = total - working - broken -
-        done.count { it.status == SportsProbeStatus.QUEUED || it.status == SportsProbeStatus.CHECKING }
-    val count = when {
-        working == total -> if (total == 1) "Working" else "All $total working"
-        working + broken == 0 -> null
-        broken == 0 -> "$working working"
-        else -> "$working of ${working + broken} working"
+    val checked = results.count { it?.status in CHECKED }
+    val working = results.count { it?.status == SportsProbeStatus.WORKING }
+    if (results.any { it?.status == SportsProbeStatus.QUEUED || it?.status == SportsProbeStatus.CHECKING }) {
+        return "Checking: $checked of $total done" to SportsLook.Dim
     }
-    val unchecked = if (!busy && notChecked > 0) "$notChecked not checked" else null
-    val newest = done.maxOf { it.checkedAtMs }
+    if (checked == 0) return null
+    val newest = results.maxOf { it?.checkedAtMs ?: 0L }
     val seconds = if (newest > 0) (now - newest).coerceAtLeast(0) / 1_000 else -1
     val age = when {
-        busy -> "checking…"
-        seconds < 0 -> null
-        seconds < 60 -> "checked just now"
-        seconds < 3_600 -> "checked ${seconds / 60}m ago"
-        else -> "checked ${seconds / 3_600}h ago"
+        seconds < 60 -> null
+        seconds < 3_600 -> "${seconds / 60}m ago"
+        else -> "${seconds / 3_600}h ago"
     }
-    val color = if (broken == 0) Color(0xFF5FD38D) else Color(0xFFF0C36A)
-    val parts = listOfNotNull(count, unchecked, age)
-    return if (count == null && unchecked == null) null else parts.joinToString(" · ") to color
+    val count = if (checked == total) "All $total checked" else "$checked of $total checked"
+    val color = if (working == checked) Color(0xFF5FD38D) else Color(0xFFF0C36A)
+    return listOfNotNull(ended?.takeIf { checked < total }, count, "$working work" + if (working == 1) "s" else "", age).joinToString(" · ") to color
 }
 
 /**

@@ -68,8 +68,19 @@ data class LiveTvStatus(
     /** Busy, but nothing worth announcing (reading the saved channels at start-up). */
     val quiet: Boolean = false,
     /** A routine update (scheduled check, start-up): no "working on it" pill; failures still get their own. */
-    val silent: Boolean = false
-)
+    val silent: Boolean = false,
+    /** How far the whole update is, 0–99; null when that isn't known. */
+    val percent: Int? = null
+) {
+    /** What it's doing and how far it is: "Reading guide "My guide"… 38%". */
+    val line: String? get() = message?.let { m ->
+        when {
+            percent == null -> m
+            m.endsWith("…") -> "$m $percent%"
+            else -> "$m · $percent%"
+        }
+    }
+}
 
 @Singleton
 class LiveTvRepository @Inject constructor(
@@ -241,7 +252,7 @@ class LiveTvRepository @Inject constructor(
     }
 
     fun refreshEpgOnly() {
-        scope.launch { refreshInternal(forcePlaylists = false, forceEpg = true) }
+        scope.launch { refreshInternal(forcePlaylists = false, forceEpg = true, rereadGuides = true) }
     }
 
     // Automatic updates run at low priority, so the screen and video stay smooth meanwhile.
@@ -704,13 +715,16 @@ class LiveTvRepository @Inject constructor(
             val t0 = System.currentTimeMillis()
             LIVE_REPORT.add(if (automatic) "Update check started" else "Update started")
             runCatching { sweepStrayTempFiles() }.onFailure { Log.w(TAG, "Temp file sweep failed", it) }
+            var forceMatch = false
+            progress.start(*RefreshProgress.Step.values())
             try {
                 do {
                     automatic = automatic && request.automatic
                     quiet = quiet && (request.quiet || request.automatic)
                     if (!automatic) manualQueued.value = false
                     routineRun = quiet
-                    forceRead = forceRead || request.forceEpg
+                    forceRead = forceRead || request.rereadGuides
+                    forceMatch = forceMatch || request.forceEpg
                     // The queue owns its coroutine; explicitly retain automatic work's low
                     // priority marker instead of inheriting the submitting caller's context.
                     withContext(if (automatic) BackgroundWork.quietUpdate else Dispatchers.IO) {
@@ -723,10 +737,13 @@ class LiveTvRepository @Inject constructor(
                     request = next
                 } while (true)
                 withContext(if (automatic) BackgroundWork.quietUpdate else Dispatchers.IO) {
-                    finishGuideRefresh(forceRead, automatic)
+                    finishGuideRefresh(forceRead, forceMatch, automatic)
                 }
             } finally {
                 routineRun = false
+                progress.stop()
+                // An update that failed part-way must not leave "Reading guide…" on screen.
+                if (_status.value.loading) _status.value = _status.value.copy(loading = false, message = null, percent = null)
                 if (automatic) lastAutoCheckAt = System.currentTimeMillis()
                 LIVE_REPORT.add("Update finished in ${(System.currentTimeMillis() - t0) / 1000} s")
             }
@@ -740,12 +757,13 @@ class LiveTvRepository @Inject constructor(
         forceIds: Set<String> = emptySet(),
         quiet: Boolean = false,
         rebuildChannels: Boolean = false,
+        rereadGuides: Boolean = false,
     ) {
         val automatic = !rebuildChannels && !forcePlaylists && !forceEpg && forceIds.isEmpty()
         if (!automatic) manualQueued.value = true
         refreshQueue.submit(GuideRefreshRequest(
             rebuildChannels = rebuildChannels, forcePlaylists = forcePlaylists,
-            forceEpg = forceEpg, forceIds = forceIds, automatic = automatic,
+            forceEpg = forceEpg, forceIds = forceIds, automatic = automatic, rereadGuides = rereadGuides,
             quiet = quiet || (rebuildChannels && _channels.value.isNotEmpty()),
         ))
     }
@@ -826,8 +844,9 @@ class LiveTvRepository @Inject constructor(
         // from every saved playlist, but the message only names these.
         val newlyAdded = ArrayList<String>()
         val playlistsT0 = System.currentTimeMillis()
-        for (pl in playlists) {
+        for ((index, pl) in playlists.withIndex()) {
             waitForUpdateWindow(automatic)
+            progress.part(RefreshProgress.Step.PLAYLISTS, index, playlists.size)
             val file = playlistFile(pl.id)
             val stale = !file.exists() ||
                 now - file.lastModified() > settings.playlistRefreshHours.coerceAtLeast(1) * HOUR
@@ -837,16 +856,21 @@ class LiveTvRepository @Inject constructor(
                 val before = if (file.exists()) file.length() to file.lastModified() else null
                 val result = runCatching {
                     if (pl.hasCatalog || pl.isAddon) {
-                        val old = if (file.exists()) File(file.parentFile, file.name + ".prev").also { file.copyTo(it, overwrite = true) } else null
+                        // What it holds now: remembered from last time, or else a copy to compare with.
+                        val known = DownloadContent.cached(file)
+                        val old = if (known == null && file.exists()) File(file.parentFile, file.name + ".prev").also { file.copyTo(it, overwrite = true) } else null
                         when {
                             pl.isAddon -> downloadAddonList(pl, file)
                             pl.isStalker -> downloadStalker(pl, file)
                             else -> downloadXtream(pl, file)
                         }
                         // Xtream lists are rebuilt each time: unchanged if identical to before.
-                        val unchanged = old != null && sameDecoded(old, file)
+                        val fresh = runCatching { DownloadContent.decodedFingerprint(file) }.getOrNull()
+                        val previous = known ?: old?.let { runCatching { DownloadContent.decodedFingerprint(it) }.getOrNull() }
+                        val unchanged = fresh != null && fresh == previous
                         old?.delete()
                         if (!unchanged) markChanged(file)
+                        DownloadContent.remember(file, fresh)
                         LIVE_REPORT.add(if (unchanged) "Playlist \"${pl.name}\": no changes" else "Playlist \"${pl.name}\": new content")
                         !unchanged
                     } else downloadM3u(pl, file, full = forcePlaylists || pl.id in forceIds)
@@ -882,6 +906,7 @@ class LiveTvRepository @Inject constructor(
         // Build channels first so EPG matching knows which channels exist.
         if (changed || _channels.value.isEmpty()) {
             waitForUpdateWindow(automatic)
+            progress.part(RefreshProgress.Step.CHANNELS)
             setStatus(loading = true, message = addingMessage(newlyAdded) ?: statusText(R.string.iptv_repository_status_reading_channels))
             buildChannels(addingMessage(newlyAdded))
             saveChannels() // so the next start uses it straight away
@@ -892,8 +917,9 @@ class LiveTvRepository @Inject constructor(
         val epgTargets = collectEpgTargets()
         // Files saved by earlier versions, unzipped: zipped once (see download()).
         (epgTargets.map { epgFile(it.fileId) } + playlists.map { playlistFile(it.id) }).forEach { zipInPlace(it) }
-        for (target in epgTargets) {
+        for ((index, target) in epgTargets.withIndex()) {
             waitForUpdateWindow(automatic)
+            progress.part(RefreshProgress.Step.GUIDES, index, epgTargets.size)
             val file = epgFile(target.fileId)
             val stale = !file.exists() ||
                 now - file.lastModified() > settings.epgRefreshHours.coerceAtLeast(1) * HOUR
@@ -941,20 +967,22 @@ class LiveTvRepository @Inject constructor(
         LIVE_REPORT.add("Guide update: guide downloads took ${System.currentTimeMillis() - guidesT0} ms")
     }
 
-    private suspend fun finishGuideRefresh(forceRead: Boolean, automatic: Boolean) {
+    private suspend fun finishGuideRefresh(forceRead: Boolean, forceMatch: Boolean, automatic: Boolean) {
         val settings = prefs.currentSettings()
         val targets = collectEpgTargets()
         // Source/account timestamps and playback URLs are not matching inputs. Explicit guide
-        // repair still reads every file, even if the downloaded XML was unchanged.
+        // repair (Full EPG Scan) still reads every file, even if the downloaded XML was unchanged.
+        // [forceMatch] (Update now): matched again, but a file already stored as it is isn't re-read.
         val stored = runCatching { guideDb.fingerprint() }.getOrNull()
-        if (forceRead || guideHoles || stored != guideFingerprint(settings, targets) ||
+        if (forceRead || forceMatch || guideHoles || stored != guideFingerprint(settings, targets) ||
             (_programs.value.isEmpty() && (!guideInDb || storedGuideEmpty))) {
             storedGuideEmpty = false
             guideHoles = false
             waitForUpdateWindow(automatic)
+            progress.part(RefreshProgress.Step.READING)
             setStatus(loading = true, message = statusText(R.string.iptv_repository_status_matching_data))
             val t0 = System.currentTimeMillis()
-            if (!forceRead && dropRemovedPlaylistsFromGuide(settings, targets)) {
+            if (!forceRead && !forceMatch && dropRemovedPlaylistsFromGuide(settings, targets)) {
                 LIVE_REPORT.add("Guide update: kept unaffected playlists' listings")
             } else buildPrograms(settings, targets, forceRead = forceRead)
             LIVE_REPORT.add("Guide update: final matching/storage took ${System.currentTimeMillis() - t0} ms")
@@ -968,7 +996,12 @@ class LiveTvRepository @Inject constructor(
      * player: those reads take hundreds of MB, and the video stalled while memory was cleared.
      * (Automatic updates already wait the same way; the quick read of the saved copy never does.)
      */
-    private suspend fun rebuildLocked(matchGuide: Boolean = true, waitForMovie: Boolean = false) {
+    private suspend fun rebuildLocked(matchGuide: Boolean = true, waitForMovie: Boolean = false) =
+        withProgress(RefreshProgress.Step.CHANNELS, RefreshProgress.Step.READING, RefreshProgress.Step.FINISHING) {
+            rebuildNow(matchGuide, waitForMovie)
+        }
+
+    private suspend fun rebuildNow(matchGuide: Boolean, waitForMovie: Boolean) {
         // Reading the saved channels and guide takes a second or two and changes nothing, so no
         // "Loading channels…" bubble for it (people took it for a full reload every time). The
         // bubble only shows if the playlists really have to be read again.
@@ -2391,7 +2424,18 @@ class LiveTvRepository @Inject constructor(
     @Volatile private var routineRun = false
 
     private fun setStatus(loading: Boolean, message: String?, quiet: Boolean = false, loud: Boolean = false) {
-        _status.value = _status.value.copy(loading = loading, message = message, quiet = quiet, silent = routineRun && !loud)
+        _status.value = _status.value.copy(loading = loading, message = message, quiet = quiet,
+            silent = routineRun && !loud, percent = progress.percent)
+    }
+
+    /** How far the update under way is (updates run one at a time). */
+    private val progress = RefreshProgress()
+
+    /** Runs [block] with its own percentage, unless it's part of an update that already has one. */
+    private suspend fun <T> withProgress(vararg steps: RefreshProgress.Step, block: suspend () -> T): T {
+        if (progress.active) return block()
+        progress.start(*steps)
+        return try { block() } finally { progress.stop() }
     }
 
     /** Resolve UI text at emission, against the app setting rather than the system locale. */
@@ -2402,15 +2446,9 @@ class LiveTvRepository @Inject constructor(
         if (total > 1) statusText(R.string.iptv_repository_status_reading_channels_from_numbered, name, current, total)
         else statusText(R.string.iptv_repository_status_reading_channels_from, name)
 
-    private fun readingGuideMessage(name: String, current: Int = 1, total: Int = 1, percent: Long? = null): String {
-        val localized = context.withAppLocale()
-        return when {
-            percent != null && total > 1 -> localized.getString(R.string.iptv_repository_status_reading_guide_progress_numbered, name, current, total, percent)
-            percent != null -> localized.getString(R.string.iptv_repository_status_reading_guide_progress, name, percent)
-            total > 1 -> localized.getString(R.string.iptv_repository_status_reading_guide_numbered, name, current, total)
-            else -> localized.getString(R.string.iptv_repository_status_reading_guide, name)
-        }
-    }
+    private fun readingGuideMessage(name: String, current: Int = 1, total: Int = 1): String =
+        if (total > 1) statusText(R.string.iptv_repository_status_reading_guide_numbered, name, current, total)
+        else statusText(R.string.iptv_repository_status_reading_guide, name)
 
     private fun matchingGuideMessage(name: String, current: Int, total: Int): String =
         if (total > 1) statusText(R.string.iptv_repository_status_matching_guide_numbered, name, current, total)
@@ -2706,7 +2744,19 @@ class LiveTvRepository @Inject constructor(
                 continue
             }
             read++
-            if (fixedMessage == null) setStatus(loading = true, message = readingChannelsMessage(pl.name, read, toRead))
+            progress.part(RefreshProgress.Step.CHANNELS, read - 1, toRead)
+            val readingMessage = fixedMessage ?: readingChannelsMessage(pl.name, read, toRead)
+            setStatus(loading = true, message = readingMessage)
+            val listSize = file.length()
+            var shownAt = System.currentTimeMillis()
+            val showProgress: (Long) -> Unit = { bytes ->
+                val at = System.currentTimeMillis()
+                if (at - shownAt > 750) {
+                    shownAt = at
+                    progress.within(bytes, listSize)
+                    setStatus(loading = true, message = readingMessage)
+                }
+            }
             val firstNumber = counter
             val tail = PlaylistChannelTail(out, usedKeys, firstNumber)
             // Classify each link once, before its entry is built. The whole-playlist ratio is
@@ -2724,7 +2774,7 @@ class LiveTvRepository @Inject constructor(
             val playlistAgent = pl.effectiveUserAgent
             val agentOnly = if (playlistAgent.isNotBlank()) mapOf("User-Agent" to playlistAgent) else emptyMap()
             val parsed = runCatching {
-                openMaybeGzip(file).reader(Charsets.UTF_8).buffered(64 * 1024).use { reader ->
+                openMaybeGzip(file, showProgress).reader(Charsets.UTF_8).buffered(64 * 1024).use { reader ->
                     M3uParser.read(reader, skipVod) { e ->
                         try {
                             parsedEntries++
@@ -2811,7 +2861,11 @@ class LiveTvRepository @Inject constructor(
         val t0 = System.currentTimeMillis()
         guideSkippedForMemory = false
         BackgroundWork.guideBuilding.value = true
-        try { BackgroundWork.heavy { buildProgramsInner(settings, targets, forceRead) } } finally { BackgroundWork.guideBuilding.value = false }
+        try {
+            withProgress(RefreshProgress.Step.READING, RefreshProgress.Step.FINISHING) {
+                BackgroundWork.heavy { buildProgramsInner(settings, targets, forceRead) }
+            }
+        } finally { BackgroundWork.guideBuilding.value = false }
         LIVE_REPORT.add("Guide matched and stored: ${_programs.value.size} channels in ${System.currentTimeMillis() - t0} ms")
         if (guideSkippedForMemory) scheduleSkippedGuideRetry()
     }
@@ -2856,7 +2910,7 @@ class LiveTvRepository @Inject constructor(
      * takes moments), and nothing is copied: before, every update read every guide file from
      * start to finish, stored it, copied it out per playlist channel and deleted the first copy,
      * even when only one playlist or one guide had changed.
-     * [forceRead]: read every guide file again anyway ("Update now", Full EPG Scan).
+     * [forceRead]: read every guide file again anyway (Full EPG Scan).
      */
     private suspend fun buildProgramsInner(settings: LiveTvSettings, targets: List<EpgTarget>, forceRead: Boolean = false) = withContext(BackgroundWork.cpu()) {
         val all = _channels.value
@@ -3131,9 +3185,11 @@ class LiveTvRepository @Inject constructor(
                 val at = System.currentTimeMillis()
                 if (at - shownAt > 750) {
                     shownAt = at
-                    setStatus(loading = true, message = readingGuideMessage(target.name, order + 1, targets.size, (bytes * 100 / fileSize).coerceIn(0, 99)))
+                    progress.within(bytes, fileSize)
+                    setStatus(loading = true, message = readingGuideMessage(target.name, order + 1, targets.size))
                 }
             }
+            progress.part(RefreshProgress.Step.READING, order, targets.size)
             setStatus(loading = true, message = readingGuideMessage(target.name, order + 1, targets.size))
             val readStart = System.currentTimeMillis()
             val writer = runCatching { guideDb.startSource(src) }
@@ -3148,23 +3204,33 @@ class LiveTvRepository @Inject constructor(
                 if (force || before == null) emptySet()
                 else before.meta.filterValues { !it.hasRows && it.count > 0 }.keys - pinnedIds
             val parsed = runCatching {
-                openMaybeGzip(file, showProgress).use { input ->
-                    XmltvParser.parse(
-                        input, windowStart, windowEnd,
-                        // No channel list in this guide: keep only shows for channels the matching
-                        // can use (the same id / name test) or picked by hand.
-                        keepUnlisted = { id -> wantedUnlisted(id) },
-                        // Each channel's shows go to the database as soon as they're read, with
-                        // this guide's own time shift applied as they're stored.
-                        onPrograms = { xid, list ->
-                            writer.add(xid, cleanListings(list).shiftedBy(target.shiftMs), { isPlaceholder(it) }, keepRows = xid !in countOnly)
-                        },
-                        selectChannels = { xmlChannels ->
-                            matchList(xmlChannels.values.map { it.id to it.displayNames })
-                            if (xmlChannels.isEmpty()) null
-                            else (idHits.keys + nameHits.keys + pinnedIds).also { selected = it; listed = xmlChannels.size }
+                // The file is read on a thread of its own while this one stores the shows: taking
+                // turns, a big guide took about a minute on a TV box. Same priority as this one,
+                // so an automatic update still gives way to the screen and the video.
+                val priority = android.os.Process.getThreadPriority(android.os.Process.myTid())
+                ReadAhead.run<Pair<String, List<EpgProgram>>, XmltvResult>(
+                    waiting = 32,
+                    prepareThread = { android.os.Process.setThreadPriority(priority) },
+                    read = { hand ->
+                        openMaybeGzip(file, showProgress).use { input ->
+                            XmltvParser.parse(
+                                input, windowStart, windowEnd,
+                                // No channel list in this guide: keep only shows for channels the matching
+                                // can use (the same id / name test) or picked by hand.
+                                keepUnlisted = { id -> wantedUnlisted(id) },
+                                onPrograms = { xid, list -> hand(xid to list) },
+                                selectChannels = { xmlChannels ->
+                                    matchList(xmlChannels.values.map { it.id to it.displayNames })
+                                    if (xmlChannels.isEmpty()) null
+                                    else (idHits.keys + nameHits.keys + pinnedIds).also { selected = it; listed = xmlChannels.size }
+                                }
+                            )
                         }
-                    )
+                    }
+                ) { (xid, list) ->
+                    // Each channel's shows go to the database as soon as they're read, with
+                    // this guide's own time shift applied as they're stored.
+                    writer.add(xid, cleanListings(list).shiftedBy(target.shiftMs), { isPlaceholder(it) }, keepRows = xid !in countOnly)
                 }
             }.onFailure {
                 writer.abort()
@@ -3230,6 +3296,7 @@ class LiveTvRepository @Inject constructor(
             reads[target.fileId] = read
             val meta = read.meta
             val entries = read.entries
+            progress.part(RefreshProgress.Step.READING, order + 1, targets.size)
             setStatus(loading = true, message = matchingGuideMessage(target.name, order + 1, targets.size))
             // How far ahead this guide's listings actually go (the file's own last show), so a
             // guide that stops early can be told apart from the app cutting it short.
@@ -3316,6 +3383,8 @@ class LiveTvRepository @Inject constructor(
             }
             return best
         }
+        progress.part(RefreshProgress.Step.FINISHING)
+        setStatus(loading = true, message = statusText(R.string.iptv_repository_status_matching_data))
         var best = choose()
         // A guide channel that's now the pick (or picked by hand) but whose listings weren't kept,
         // because no channel used it last time: its guide file is read once more to get them.
@@ -3801,6 +3870,9 @@ class LiveTvRepository @Inject constructor(
         val (etag, lastModified) = if (!full && target.exists() && meta.exists()) {
             meta.readLines().let { it.getOrNull(0).orEmpty() to it.getOrNull(1).orEmpty() }
         } else "" to ""
+        // How much came last time, for servers that don't say how big the file is.
+        val lastSize = runCatching { meta.readLines().getOrNull(2)?.toLongOrNull() }.getOrNull()
+        var received = 0L
         val request = Request.Builder()
             .url(url)
             .header("User-Agent", userAgent.ifBlank { DEFAULT_UA })
@@ -3850,10 +3922,12 @@ class LiveTvRepository @Inject constructor(
                             out.write(buf, 0, n)
                             decodedDigest?.update(buf, 0, n)
                             read += n
+                            received = read
                             if (progressLabel != null) {
                                 val now = System.currentTimeMillis()
                                 if (now - shownAt > 750) {
                                     shownAt = now
+                                    progress.within(read, total ?: lastSize)
                                     setStatus(loading = true, message = downloadProgressMessage(progressLabel, read, total))
                                 }
                             }
@@ -3872,7 +3946,7 @@ class LiveTvRepository @Inject constructor(
             val comparison = try { DownloadContent.compare(target, tmp, downloadedDecoded) }
             catch (error: Throwable) { tmp.delete(); throw error }
             fun rememberResponse() { runCatching {
-                meta.writeText(response.header("ETag").orEmpty() + "\n" + response.header("Last-Modified").orEmpty())
+                meta.writeText(response.header("ETag").orEmpty() + "\n" + response.header("Last-Modified").orEmpty() + "\n" + received)
             } }
             val serverDate = response.header("Last-Modified")?.let { " (server's date: $it)" }.orEmpty()
             if (comparison.same) {
@@ -4396,6 +4470,7 @@ class LiveTvRepository @Inject constructor(
                             out.write("#EXTINF:-1$attrs,$title\n")
                             out.write("$base/live/$user/$pass/$streamId.$ext\n")
                             count++
+                            if (count % 500 == 0) progress.within(count.toLong(), pl.channelCount.toLong())
                             if (count % 500 == 0) setStatus(loading = true, message = statusText(R.string.iptv_repository_status_loading_channels, pl.name, count))
                         }
                         if (keyed) reader.endObject() else reader.endArray()
@@ -4918,6 +4993,8 @@ class LiveTvRepository @Inject constructor(
         private val GUIDE_AGENT_RETRY_CODES = setOf(401, 403, 404, 406, 451, 884)
 
         private val qualityTokens = Regex("""\b(fhd|uhd|hd|sd|4k|8k|hevc|h265|h264|1080p|720p|backup|raw|\d{2,3}\s?fps)\b""")
+        /** Every [qualityTokens] match has one of these in it. */
+        private val qualityHints = arrayOf("hd", "sd", "4k", "8k", "hevc", "h26", "0p", "backup", "raw", "fps")
         private val prefixToken = Regex("""^[a-z]{2,3}\s*[:|]\s*""")
         private val leadingSymbols = Regex("""^[^\p{L}\p{N}\[(|]+""")
         private val bracketed = Regex("""\[.*?]|\(.*?\)""")
@@ -4925,7 +5002,7 @@ class LiveTvRepository @Inject constructor(
         private val countryEnd = Regex("""(\.(com|co|net|tv))?\.[a-z]{2}$""", RegexOption.IGNORE_CASE)
 
         /** A guide or tvg-id as a name: "GloboSP.br" -> "globosp". */
-        internal fun idName(id: String): String = normalize(id.trim().replace(countryEnd, ""))
+        internal fun idName(id: String): String = id.trim().let { normalize(if ('.' in it) it.replace(countryEnd, "") else it) }
 
         /**
          * Country codes a guide id or a channel's tag can name, as the area they belong to. Places
@@ -4964,10 +5041,12 @@ class LiveTvRepository @Inject constructor(
             // plain words are), and emoji or symbols in front ("📺 TV: A&E") don't hide the tag.
             val plain = if (name.all { it.code < 0x80 }) name else com.nuvio.tv.livetv.ui.ChannelNameSort.foldFancy(name)
             var n = plain.lowercase().trim()
-            n = n.replace(leadingSymbols, "")
-            n = n.replace(prefixToken, "")
-            n = n.replace(bracketed, " ")
-            n = n.replace(qualityTokens, " ")
+            // Run for every channel and guide name on each update, and these searches are slow on a
+            // TV box: each is only made when the name has something it could find.
+            if (n.isNotEmpty() && !n[0].isLetterOrDigit()) n = n.replace(leadingSymbols, "")
+            if (':' in n || '|' in n) n = n.replace(prefixToken, "")
+            if ('[' in n || '(' in n) n = n.replace(bracketed, " ")
+            if (qualityHints.any { it in n }) n = n.replace(qualityTokens, " ")
             return n.filter { it.isLetterOrDigit() }
         }
     }

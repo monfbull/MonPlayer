@@ -125,6 +125,14 @@ class AndroidSportsChannelProbe @Inject constructor(
             if (runCatching { URI(url).scheme?.lowercase() }.getOrNull() !in setOf("http", "https")) {
                 return result(SportsProbeStatus.UNVERIFIED, "Unsupported format")
             }
+            // A plain playlist channel: read just the start of the stream for its video header. A
+            // playlist answer, or anything that isn't a TS stream, goes on to the full check below.
+            if (prepared == null && addonLink == null && channel.drm == null) {
+                headerOnlySportsCheck(url, headers, timeoutMs, diagnostics)?.let { observed ->
+                    if (observed.status == SportsProbeStatus.WORKING) onVerified(observed)
+                    return observed
+                }
+            }
             // A link that doesn't say what kind of stream it is: tried as HLS, then DASH, like
             // the player does, instead of being reported as not working.
             var forcedMime = prepared?.mimeType
@@ -197,14 +205,103 @@ internal class SportsProbeCooldowns(private val elapsedMs: () -> Long = SystemCl
     }
 }
 
-internal const val SPORTS_PROBE_TIMEOUT_MS = 10_000L
-private const val SPORTS_PROBE_TIMEOUT_RECHECK_MS = 15_000L
+// MonPlayer: a working stream shows video in a second or two, so a dead one isn't waited on for
+// long. Recheck tries a timed-out stream once more with a longer wait.
+internal const val SPORTS_PROBE_TIMEOUT_MS = 5_000L
+private const val SPORTS_PROBE_TIMEOUT_RECHECK_MS = 8_000L
+/** A server that hasn't answered a request after this share of the wait is given up on early. */
+internal fun sportsProbeNoAnswerMs(timeoutMs: Long): Long = timeoutMs / 2
 /** Add-on links: their server may take a few seconds to hand over the stream. */
 internal const val SPORTS_ADDON_PROBE_TIMEOUT_MS = 15_000L
 /** The stream didn't say what kind it is (read as a plain file); another format may work. */
 internal const val SPORTS_PROBE_UNKNOWN_FORMAT = "Unknown stream format"
 // Enough for the first usable samples of a high-bitrate 4K segment in local fixtures.
 internal const val SPORTS_PROBE_MAX_READ_BYTES = 1536L * 1024
+
+/**
+ * MonPlayer: the quick check, as Stream Finder does it. One request; the stream is read only as
+ * far as its video header (usually a few tens of kilobytes) and closed. No player parts are set
+ * up, so it's light enough to run beside a playing preview.
+ *
+ * Null when this can't judge the stream (it answered with a playlist, isn't a TS stream, or no
+ * header turned up in [maxReadBytes]): the full check takes over.
+ */
+internal suspend fun headerOnlySportsCheck(
+    url: String,
+    headers: Map<String, String>,
+    timeoutMs: Long,
+    diagnostics: SportsProbeDiagnostics? = null,
+    maxReadBytes: Long = SPORTS_PROBE_MAX_READ_BYTES,
+    session: SportsProbeHttpSession = SportsProbeHttpSession(),
+): SportsProbeResult? {
+    val target = url.toHttpUrlOrNull() ?: return null
+    val request = Request.Builder().url(target)
+        .header("User-Agent", headers.entries.firstOrNull { it.key.equals("User-Agent", true) }?.value ?: LiveTvRepository.DEFAULT_UA)
+        .apply { headers.forEach { (name, value) -> if (!name.equals("User-Agent", true)) header(name, value) } }
+        .build()
+    val answered = java.util.concurrent.atomic.AtomicBoolean(false)
+    diagnostics?.mediaProtocol(target.scheme)
+    return kotlinx.coroutines.coroutineScope {
+        // Cancelled (a channel was picked, the page closed, the wait ran out): drop the connection at once.
+        val cut = launch(Dispatchers.Default) {
+            try { kotlinx.coroutines.awaitCancellation() } finally { session.close() }
+        }
+        // A server that doesn't answer at all is down.
+        val noAnswer = launch(Dispatchers.Default) {
+            delay(sportsProbeNoAnswerMs(timeoutMs))
+            if (!answered.get()) session.close()
+        }
+        try {
+            withContext(Dispatchers.IO) {
+                var read = 0L
+                try {
+                    diagnostics?.phase = Phase.MEDIA_RESPONSE
+                    session.newCall(request).execute().use { response ->
+                        answered.set(true)
+                        if (!response.isSuccessful) {
+                            val now = System.currentTimeMillis()
+                            return@withContext if (response.code == 429) SportsProbeResult(
+                                SportsProbeStatus.DEFERRED, checkedAtMs = now, detail = "Provider rate limited (HTTP 429)",
+                                retryAfterMs = retryAfterDelayMillis(response.header("Retry-After"), now, fallbackDelayMs = 30_000L)
+                            ) else result(SportsProbeStatus.UNAVAILABLE, "HTTP ${response.code}")
+                        }
+                        diagnostics?.phase = Phase.VIDEO_SAMPLES
+                        val body = response.body?.byteStream() ?: return@withContext null
+                        val sniffer = TsVideoSniffer()
+                        val chunk = ByteArray(16 * 1024)
+                        while (read < maxReadBytes) {
+                            val n = body.read(chunk)
+                            if (n < 0) break
+                            if (n == 0) continue
+                            if (read == 0L && String(chunk, 0, minOf(n, 16), Charsets.ISO_8859_1).trimStart().startsWith("#EXTM3U")) {
+                                return@withContext null
+                            }
+                            read += n
+                            sniffer.feed(chunk, n)?.let { found ->
+                                return@withContext SportsProbeResult(
+                                    SportsProbeStatus.WORKING, width = found.width, height = found.height,
+                                    checkedAtMs = System.currentTimeMillis(), frameRate = found.frameRate,
+                                )
+                            }
+                            if (read >= 64 * 1024 && sniffer.packets == 0) return@withContext null
+                        }
+                        null
+                    }
+                } catch (failure: IOException) {
+                    ensureActive()
+                    // Closed by the no-answer rule above, or the connection failed.
+                    if (!answered.get()) result(SportsProbeStatus.UNVERIFIED, SPORTS_PROBE_TIMED_OUT)
+                    else result(SportsProbeStatus.UNVERIFIED)
+                } finally {
+                    diagnostics?.recordBytesRead(read)
+                }
+            }
+        } finally {
+            cut.cancel()
+            noAnswer.cancel()
+        }
+    }
+}
 
 /** One budget covers queue admission, provider/VPN preparation and media; it never resets per phase. */
 internal suspend fun boundedSportsProbeCheck(
@@ -404,6 +501,10 @@ internal suspend fun probeSportsMediaSource(
                         loadFailure?.let { throw limitFailure ?: it }
                         if (limitFailure != null && (period == null || prepared)) throw limitFailure
                         if (SystemClock.elapsedRealtime() >= rateDeadline) completed()?.let { return@withTimeoutOrNull it }
+                        // The server hasn't answered at all: it's down, so don't sit out the whole wait.
+                        if (working == null && budget.waitingForAnswerMs() >= sportsProbeNoAnswerMs(timeoutMs)) {
+                            return@withTimeoutOrNull result(SportsProbeStatus.UNVERIFIED, SPORTS_PROBE_TIMED_OUT)
+                        }
                         // Drain available samples before asking for more. A progressive load can
                         // resume the same response to collect cadence up to the shared byte limit.
                         if (!stopped) {
@@ -552,6 +653,9 @@ private class ProbeRequestBudget(
 ) : AutoCloseable {
     val bytes = AtomicLong()
     val failure = AtomicReference<IOException?>()
+    /** When the request now waiting for the server's answer was sent; 0 while none is. */
+    private val askedAt = AtomicLong()
+    fun waitingForAnswerMs(): Long = askedAt.get().let { if (it == 0L) 0L else SystemClock.elapsedRealtime() - it }
     private val active = HashSet<HttpDataSource>()
     @Volatile private var closed = false
 
@@ -569,6 +673,8 @@ private class ProbeRequestBudget(
                         if (bytes.get() >= maxBytes) throw limitReached()
                         active += upstream
                     }
+                    val asked = SystemClock.elapsedRealtime()
+                    askedAt.compareAndSet(0L, asked)
                     return try {
                         diagnostics?.phase = Phase.MEDIA_RESPONSE
                         upstream.open(dataSpec).also {
@@ -579,6 +685,8 @@ private class ProbeRequestBudget(
                         // Media3 can reopen immediately, before its load-error callback reaches us.
                         if (http.responseCode == 429) failure.compareAndSet(null, http)
                         throw http
+                    } finally {
+                        askedAt.compareAndSet(asked, 0L)
                     }
                 }
                 override fun read(buffer: ByteArray, offset: Int, length: Int): Int {

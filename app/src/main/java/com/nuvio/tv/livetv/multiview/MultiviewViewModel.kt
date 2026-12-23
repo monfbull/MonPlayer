@@ -75,12 +75,12 @@ class MultiviewViewModel @Inject constructor(
         preferences.settings,
         ParentalControls.unlocked,
     ) { channels, user, settings, _ ->
-        // Favorites, Recently Watched and All channels are always offered here, even if hidden in the guide.
-        PickerInput(channels, user, settings.copy(showFavoritesGroup = true, showRecentGroup = true, showAllChannelsGroup = true))
+        // Recently Watched and All channels are always offered here, even if hidden in the guide.
+        PickerInput(channels, user, settings.copy(showRecentGroup = true, showAllChannelsGroup = true))
     }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     /**
-     * The picker's groups in the guide's order: Favorites and Recently Watched, then your own and the
+     * The picker's groups in the guide's order: Recently Watched, then your own and the
      * playlists' groups as "Reorder groups" set them (the provider's order for any you haven't placed).
      * Locked and empty groups are left out.
      */

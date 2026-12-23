@@ -48,8 +48,10 @@ class LiveTvPlaylistStreamingTest {
         return LiveTvRepository(RuntimeEnvironment.getApplication(), prefs, mockk(relaxed = true), mockk(relaxed = true))
     }
 
-    private suspend fun build(repo: LiveTvRepository): Unit = suspendCoroutineUninterceptedOrReturn { continuation ->
-        LiveTvRepository::class.java.declaredMethods.single { it.name == "buildChannels" }.apply { isAccessible = true }
+    private suspend fun build(repo: LiveTvRepository): Any? = suspendCoroutineUninterceptedOrReturn { continuation ->
+        LiveTvRepository::class.java.declaredMethods
+            // Compiled as "buildChannels-<hash>": it hands back a Result.
+            .single { it.name.substringBefore('-') == "buildChannels" && '$' !in it.name }.apply { isAccessible = true }
             .invoke(repo, "fixture", continuation)
     }
 

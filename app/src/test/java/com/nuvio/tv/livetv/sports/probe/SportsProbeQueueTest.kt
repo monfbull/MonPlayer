@@ -24,6 +24,72 @@ class SportsProbeQueueTest {
     )
     private fun working(width: Int = 1920) = SportsProbeResult(SportsProbeStatus.WORKING, width, 1080)
 
+    @Test fun `the automatic check ends with three good likely streams and the button checks the rest`() = runTest {
+        val all = (1..8).map { channel("c$it") }
+        val opened = mutableListOf<String>()
+        val queue = SportsProbeQueue(backgroundScope, SportsChannelProbe { opened += it.key; working() },
+            { true }, { false }, now = { 100L })
+        val order = listOf("c8", "c7", "c6", "c5", "c4", "c3", "c2", "c1")
+        // c8 works but isn't likely to have the game: it doesn't count.
+        queue.open("game", all, automatic = true, order = order, likely = all.map { it.key }.toSet() - "c8")
+        runCurrent()
+        assertEquals(listOf("c8", "c7", "c6", "c5"), opened)
+        assertEquals("Found 3 good streams", queue.ended.value)
+        assertNull(queue.results.value["c1"])
+        assertTrue(queue.recheck("game"))
+        runCurrent()
+        assertEquals(order.toSet(), opened.toSet())
+        assertNull(queue.ended.value)
+        queue.close()
+    }
+
+    @Test fun `the Check button stops at three good streams, then checks the rest, and never starts by itself`() = runTest {
+        val all = (1..8).map { channel("c$it") }
+        val opened = mutableListOf<String>()
+        var time = 100L
+        val queue = SportsProbeQueue(backgroundScope, SportsChannelProbe { opened += it.key; working() },
+            { true }, { false }, now = { time })
+        fun open(channels: List<LiveChannel>) =
+            queue.open("game", channels, automatic = false, order = all.map { it.key }, likely = all.map { it.key }.toSet())
+        open(all.take(7))
+        runCurrent()
+        assertEquals(emptyList<String>(), opened)
+        assertEquals(0L, queue.settleMs(all[0].sourceId))
+        assertTrue(queue.check("game"))
+        runCurrent()
+        assertEquals(listOf("c1", "c2", "c3"), opened)
+        assertEquals("Found 3 good streams", queue.ended.value)
+        assertEquals(SportsProbeQueue.SETTLE_MS, queue.settleMs(all[0].sourceId))
+        time += SportsProbeQueue.SETTLE_MS
+        assertEquals(0L, queue.settleMs(all[0].sourceId))
+        // A new channel in the list, or a refresh, starts nothing.
+        open(all)
+        queue.refresh()
+        runCurrent()
+        assertEquals(3, opened.size)
+        assertTrue(queue.check("game"))
+        runCurrent()
+        assertEquals(all.map { it.key }, opened)
+        assertNull(queue.ended.value)
+        queue.close()
+    }
+
+    @Test fun `picking a stream ends the Check button's run`() = runTest {
+        val all = (1..4).map { channel("c$it") }
+        val opened = mutableListOf<String>()
+        val queue = SportsProbeQueue(backgroundScope, SportsChannelProbe { opened += it.key; awaitCancellation() },
+            { true }, { false }, now = { 100L })
+        queue.open("game", all, automatic = false, likely = all.map { it.key }.toSet())
+        assertTrue(queue.check("game"))
+        runCurrent()
+        queue.stopAndJoin()
+        queue.refresh()
+        runCurrent()
+        assertEquals(listOf("c1"), opened)
+        assertTrue(queue.settleMs(all[0].sourceId) > 0)
+        queue.close()
+    }
+
     @Test fun autoplayTimeoutReleasesTheProbeAndLeavesTheNextStreamAvailable() = runTest {
         val slow = channel("slow")
         val next = channel("next")
@@ -543,11 +609,16 @@ class SportsProbeQueueTest {
         }, { true }, { false }, epoch = { epoch }, now = { now })
         fun reopen(channels: List<LiveChannel>) { queue.close("game"); queue.open("game", channels, true) }
         reopen(listOf(good, bad)); runCurrent()
-        now += SportsProbeCache.RETENTION_MS - 1
+        // MonPlayer: a failed check is tried again after ten minutes; a working one is kept the hour.
+        now += SportsProbeCache.FAILED_RETENTION_MS - 1
         reopen(listOf(good, bad)); runCurrent()
         assertEquals(2, calls.size)
         assertEquals(100L, queue.results.value.getValue(bad.key).checkedAtMs)
         now++
+        reopen(listOf(good, bad)); runCurrent()
+        assertEquals(listOf("good", "bad", "bad"), calls.map { it.key })
+        calls.removeAt(2)
+        now = 100L + SportsProbeCache.RETENTION_MS
         reopen(listOf(good, bad)); runCurrent()
         assertEquals(listOf("good", "bad", "good", "bad"), calls.map { it.key })
         val replaced = good.copy(url = "https://fixture.invalid/replaced.ts", headers = mapOf("X-Test" to "new"))

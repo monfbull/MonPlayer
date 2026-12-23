@@ -128,10 +128,15 @@ fun LiveTvLoadingHost(navController: NavController) {
         }
         LiveTvFullscreen.active.collect { hold.value = it }
     }
+    // Live TV and Sports show every update, the automatic ones too; elsewhere only those you started.
+    val onTvPage = route == Screen.LiveTv.route || route == Screen.Sports.route
     val message = when {
-        live.loading && !live.quiet && !live.silent -> live.message ?: "Updating Live TV…"
+        live.loading && !live.quiet && (onTvPage || !live.silent) -> live.line ?: "Updating Live TV…"
         else -> null
     }
+    // Kept while the pill fades out, when there's no message any more.
+    val shown = remember { arrayOf("") }
+    if (message != null) shown[0] = message
     // How long it's been working, so a long first load reads as busy rather than stuck.
     val busy = showImportProgress && message != null
     val startedAt = androidx.compose.runtime.remember(busy) { System.currentTimeMillis() }
@@ -177,13 +182,21 @@ fun LiveTvLoadingHost(navController: NavController) {
                     .padding(horizontal = 14.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                CircularProgressIndicator(
+                val percent = live.percent
+                if (percent != null) CircularProgressIndicator(
+                    // The ring fills up as the update goes.
+                    progress = { percent / 100f },
+                    modifier = Modifier.size(14.dp),
+                    color = NuvioTheme.colors.Secondary,
+                    trackColor = Color.White.copy(alpha = 0.25f),
+                    strokeWidth = 2.dp
+                ) else CircularProgressIndicator(
                     modifier = Modifier.size(14.dp),
                     color = NuvioTheme.colors.Secondary,
                     strokeWidth = 2.dp
                 )
                 Spacer(Modifier.width(10.dp))
-                LiveText(message.orEmpty() + elapsed, color = Color.White, size = 12.sp)
+                LiveText((message ?: shown[0]) + elapsed, color = Color.White, size = 12.sp)
             }
         }
     }

@@ -1265,7 +1265,10 @@ class LiveTvPlaybackController @Inject constructor(
         }
         val fastTs = com.nuvio.tv.BuildConfig.FAST_TS_REWIND && !sourceLater &&
             catchupTitle == null && fastTsCandidate(channel, requestedUrl, nextMime)
-        val trackedHandoff = fastTs && rewindAlways && timeshiftEnabled && channel.key != bufferFailedKey && directResponse != null
+        // MonPlayer: any change of stream lets the old connection close first. Opening the next one
+        // beside it puts two on the account for a moment, which the provider answers by cutting one.
+        val trackedHandoff = directResponse != null && !sourceLater && (!sameSource ||
+            (fastTs && rewindAlways && timeshiftEnabled && channel.key != bufferFailedKey))
         val directHandoff = retainUntrackedGrace || (!trackedHandoff && currentChannel?.sourceId == channel.sourceId &&
             _shiftStartedAt.value == null && _recordingPlayback.value == null && _player?.playbackState?.let { it != Player.STATE_IDLE } == true)
         if (trackedHandoff) {
@@ -2416,6 +2419,9 @@ class LiveTvPlaybackController @Inject constructor(
             // Sound playing but no picture: frozen video. A channel that's simply still loading
             // gets longer before we step in (it may just be slow to start).
             delay(FRAME_TIMEOUT_MS)
+            // A 4K picture gets a new decoder on each screen (see LiveCadenceVideoRenderer), which
+            // waits for the stream's next complete picture: give it that long before stepping in.
+            if (stuck(p, requireReady = true) && (p.videoFormat?.height ?: 0) > 1080) delay(NEW_DECODER_EXTRA_MS)
             // Dispatcharr, 4K/HDR: the picture takes longer to appear after the sound.
             if (stuck(p, requireReady = true) && slowStarter() && (p.videoFormat?.height ?: 0) > 1080) delay(BIG_PICTURE_EXTRA_MS)
             if (!stuck(p, requireReady = true)) {
@@ -2501,9 +2507,9 @@ class LiveTvPlaybackController @Inject constructor(
                             return@repeat
                         }
                     }
-                    Log.w(TAG, "Picture stopped after moving the video; restarting the stream")
-                    com.nuvio.tv.livetv.model.LiveTvLoadReport.add("Picture froze after moving ${currentChannel?.name}; restarted")
-                    restartOnNewScreen(p)
+                    // MonPlayer: the video is still arriving and being decoded, so a new connection can't
+                    // help, and this soon after tuning the provider cuts it and then refuses the next one.
+                    com.nuvio.tv.livetv.model.LiveTvLoadReport.add("Picture still not moving on ${currentChannel?.name} after a new decoder; stream left alone")
                     return@launch
                 }
                 lastFrames = frames
@@ -3025,6 +3031,9 @@ class LiveTvPlaybackController @Inject constructor(
     /** Times the channel playing sat loading with nothing coming in. */
     private var neverStartedCount = 0
 
+    /** Refusals by the provider (403 and the like) since this channel last played. */
+    private var refusals = 0
+
     private fun scheduleReconnect(reason: String, error: PlaybackException? = null) {
         val attempt = _state.value.reconnectAttempt + 1
         // Live channels that won't play: what failed and why, for the Start-Up Report (only
@@ -3042,14 +3051,21 @@ class LiveTvPlaybackController @Inject constructor(
                     (currentUrl?.let { " · ${redact(it)}" } ?: "")
             )
         }
-        _state.value = _state.value.copy(error = reason, isBuffering = false, reconnectAttempt = attempt)
-        if (_state.value.catchupTitle == null && attempt == 2) {
+        // MonPlayer: a refusal is usually the last stream still being counted as open, so it's given
+        // longer to clear than an ordinary drop, and only called an account problem if it lasts.
+        val refused = error != null && generateSequence<Throwable>(error) { it.cause }.take(8)
+            .any { com.nuvio.tv.livetv.multiview.isProviderRefusal(it) }
+        if (attempt == 1) refusals = 0
+        if (refused) refusals++
+        val shown = if (refused && attempt <= 2 && autoReconnect) "The provider is still closing the last stream. Trying again in a moment…" else reason
+        _state.value = _state.value.copy(error = shown, isBuffering = false, reconnectAttempt = attempt)
+        if (_state.value.catchupTitle == null && (attempt == 2 && !refused || attempt == 4)) {
             currentChannel?.let { if (tryChannelBackup(it, "failed")) return }
         }
         if (!autoReconnect || attempt > MAX_RECONNECTS) return
         reconnectJob?.cancel()
         reconnectJob = scope.launch {
-            delay((attempt * 2_000L).coerceAtMost(10_000L))
+            delay(if (refused) (6_000L + refusals * 6_000L).coerceAtMost(30_000L) else (attempt * 2_000L).coerceAtMost(10_000L))
             val ch = currentChannel ?: return@launch
             if (activeStalkerRef != null) {
                 restartStalker(if (_state.value.catchupTitle != null) _player?.currentPosition ?: 0L else 0L)
@@ -3270,6 +3286,7 @@ class LiveTvPlaybackController @Inject constructor(
         )
         /** No picture this long after the video moved to a new screen = stuck. */
         private const val FRAME_TIMEOUT_MS = 2_500L
+        private const val NEW_DECODER_EXTRA_MS = 6_000L
         /** Still loading this long after the video moved to a new screen = stuck. */
         private const val LOADING_AFTER_MOVE_MS = 7_000L
         /** After the first picture on a new screen: wait this long, then check it keeps moving. */
