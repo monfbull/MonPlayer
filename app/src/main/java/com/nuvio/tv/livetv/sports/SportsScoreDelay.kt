@@ -54,6 +54,8 @@ internal class SportsScoreDelay {
             if (!tracked(ev, now)) { out += ev; continue }
             seen += ev.id
             val list = history.getOrPut(ev.id) { ArrayDeque() }
+            // Moved on by the clock only: the first real score shows as it is, like a game just seen.
+            if (list.lastOrNull()?.let { SportsStale.byClock(it.ev) } == true && !SportsStale.byClock(ev)) list.clear()
             val last = list.lastOrNull()
             if (last == null || live(last.ev) != live(ev)) list.addLast(Snap(now, ev))
             // The newest version old enough to show; older ones aren't needed any more.

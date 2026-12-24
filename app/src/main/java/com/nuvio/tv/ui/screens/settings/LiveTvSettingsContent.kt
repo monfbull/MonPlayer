@@ -951,8 +951,14 @@ internal fun LiveTvSettingsContent(
                     )
                     SubHeading(context.getString(R.string.iptv_settings_look))
                     SettingsActionRow(
+                        title = context.getString(R.string.iptv_settings_modern_look),
+                        subtitle = context.getString(R.string.iptv_settings_modern_look_note),
+                        value = context.getString(if (s.modernLook) R.string.iptv_settings_look_modern else R.string.iptv_settings_look_classic),
+                        onClick = { update { it.copy(modernLook = !it.modernLook) } }
+                    )
+                    SettingsActionRow(
                         title = context.getString(R.string.iptv_settings_guide_sports_background),
-                        subtitle = context.getString(R.string.iptv_settings_the_backdrop_behind_the_tv_guide_and_the),
+                        subtitle = context.getString(if (s.modernLook) R.string.iptv_settings_classic_only else R.string.iptv_settings_the_backdrop_behind_the_tv_guide_and_the),
                         value = guideBackdropLabel(context, s.guideBackdrop),
                         onClick = { update { it.copy(guideBackdrop = com.nuvio.tv.livetv.ui.GuideBackdrops.next(it.guideBackdrop)) } }
                     )

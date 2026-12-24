@@ -48,6 +48,19 @@ class SportsRowsTest {
     }
 
     @Test
+    fun `a row opens on the game on now or next even after its saved start has finished`() {
+        fun row(vararg e: SportsEvent) = SportsRow("k", "t", SportsRow.Kind.LEAGUE, events = e.toList(), startIndex = 0)
+        val over = event("over", at = now - 5 * hour, state = GameState.POST)
+        val stale = event("stale", at = now - 4 * hour)
+        val live = event("live", at = now - hour, state = GameState.LIVE)
+        val next = event("next")
+        assertEquals(2, row(over, stale, live, next).startAt(now))
+        assertEquals(1, row(over, next).startAt(now))
+        assertEquals(1, row(over, stale).startAt(now))
+        assertEquals(0, row().startAt(now))
+    }
+
+    @Test
     fun `empty teams remain as empty rows while empty leagues and names are omitted`() {
         val f = SportsFollows(teams = listOf(followed()), leagues = setOf("football/nfl"), words = listOf("Name"))
         val page = equivalent(emptyList(), f)

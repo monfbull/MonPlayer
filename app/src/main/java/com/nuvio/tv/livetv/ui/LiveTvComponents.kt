@@ -5,6 +5,7 @@ import com.nuvio.tv.livetv.model.LiveSubtitleAppearance
 
 import android.view.LayoutInflater
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
@@ -81,6 +82,9 @@ private val TEXT_OVER_PICTURE = androidx.compose.ui.graphics.Shadow(
     blurRadius = 4f
 )
 
+/** False in the guide: a long title shows its hidden end once, then rests (see [revealGuideTitle]). */
+internal val LocalRepeatLiveTextMarquee = staticCompositionLocalOf { true }
+
 /**
  * @param marquee scrolls single-line text that doesn't fit, like TiviMate does for the
  * focused program. Only turn it on for the focused item.
@@ -100,31 +104,39 @@ internal fun LiveText(
     shadow: Boolean = false,
     lineHeight: TextUnit = TextUnit.Unspecified
 ) {
-    Text(
-        style = if (shadow) androidx.compose.material3.LocalTextStyle.current.copy(shadow = TEXT_OVER_PICTURE) else androidx.compose.material3.LocalTextStyle.current,
-        text = text,
-        modifier = if (marquee && maxLines == 1) {
-            modifier.basicMarquee(
-                iterations = Int.MAX_VALUE,
-                initialDelayMillis = 1_200,
-                repeatDelayMillis = 1_500
-            )
-        } else modifier,
-        color = color,
-        fontSize = size,
-        fontWeight = weight,
-        maxLines = maxLines,
-        softWrap = !(marquee && maxLines == 1),
-        overflow = if (marquee && maxLines == 1) TextOverflow.Clip else TextOverflow.Ellipsis,
-        textAlign = align,
-        lineHeight = lineHeight
-    )
+    val scroll = marquee && maxLines == 1
+    val repeat = scroll && LocalRepeatLiveTextMarquee.current
+    // A different title starts from its beginning, even if it measures to the same width.
+    androidx.compose.runtime.key(if (scroll && !repeat) text else null) {
+        Text(
+            style = if (shadow) androidx.compose.material3.LocalTextStyle.current.copy(shadow = TEXT_OVER_PICTURE) else androidx.compose.material3.LocalTextStyle.current,
+            text = text,
+            modifier = when {
+                !scroll -> modifier
+                !repeat -> modifier.revealGuideTitle()
+                else -> modifier.basicMarquee(
+                    iterations = Int.MAX_VALUE,
+                    initialDelayMillis = 1_200,
+                    repeatDelayMillis = 1_500
+                )
+            },
+            color = color,
+            fontSize = size,
+            fontWeight = weight,
+            maxLines = maxLines,
+            softWrap = !scroll,
+            overflow = if (scroll) TextOverflow.Clip else TextOverflow.Ellipsis,
+            textAlign = align,
+            lineHeight = lineHeight
+        )
+    }
 }
 
 /**
  * A description that fits [maxLines] lines, or, when it's longer than that, scrolls up slowly
  * so the whole thing can be read: it waits on the first lines, scrolls at a slow reading pace,
- * waits on the last lines, then starts again from the top.
+ * waits on the last lines, then starts again from the top. With the TV's animations off it moves
+ * one line at a time, at the same pace.
  */
 @Composable
 internal fun ScrollingDescription(
@@ -138,20 +150,33 @@ internal fun ScrollingDescription(
     val density = androidx.compose.ui.platform.LocalDensity.current
     val lineHeight = size * 1.3f
     val boxHeight = with(density) { lineHeight.toDp() } * maxLines.coerceAtLeast(1)
-    val scroll = androidx.compose.foundation.rememberScrollState()
+    val scroll = remember(text) { ScrollState(0) }
+    var lineTops by remember(text) { mutableStateOf(emptyList<Int>()) }
     val max = scroll.maxValue
-    LaunchedEffect(text, max, maxLines) {
-        if (max <= 0) return@LaunchedEffect
+    LaunchedEffect(text, max, maxLines, lineTops) {
+        if (max <= 0 || max == Int.MAX_VALUE) return@LaunchedEffect
         // About one line every 2.5 seconds (a slow reading pace), whatever the text size. It sits
         // on the first lines for a while first, and on the last lines for a while at the end.
-        val pxPerSecond = with(density) { lineHeight.toPx() } / 2.5f
+        val lineReadMillis = 2_500L
+        val lineHeightPx = with(density) { lineHeight.toPx() }
         while (true) {
             scroll.scrollTo(0)
             kotlinx.coroutines.delay(6_000)
-            scroll.animateScrollTo(
-                max,
-                androidx.compose.animation.core.tween((max / pxPerSecond * 1000).toInt().coerceAtLeast(1_500), easing = androidx.compose.animation.core.LinearEasing)
-            )
+            if (coroutineContext[androidx.compose.ui.MotionDurationScale]?.scaleFactor == 0f) {
+                // An animated scroll would jump straight to the end, past every line in between.
+                for (line in 1 until lineTops.size) {
+                    val top = lineTops[line]
+                    if (top >= max) break
+                    scroll.scrollTo(top)
+                    kotlinx.coroutines.delay(lineReadMillis)
+                }
+                scroll.scrollTo(max)
+            } else {
+                scroll.animateScrollTo(
+                    max,
+                    androidx.compose.animation.core.tween((max / lineHeightPx * lineReadMillis).toInt().coerceAtLeast(1_500), easing = androidx.compose.animation.core.LinearEasing)
+                )
+            }
             kotlinx.coroutines.delay(6_000)
         }
     }
@@ -162,6 +187,7 @@ internal fun ScrollingDescription(
             fontSize = size,
             fontWeight = weight,
             lineHeight = lineHeight,
+            onTextLayout = { layout -> lineTops = List(layout.lineCount) { layout.getLineTop(it).toInt() } },
             modifier = Modifier.verticalScroll(scroll, enabled = false)
         )
     }
@@ -322,6 +348,8 @@ private fun backdropBlobs(styleKey: String): List<Blob> {
 /** Resolve the current theme/AMOLED background without changing the saved backdrop choice. */
 @Composable
 internal fun resolveBackdrop(style: String): String {
+    // The Modern look is flat black; the glow is left out with it (see [drawThemeGlow]).
+    if (ModernLook.on) return GuideColors.BLACK_BACKDROP
     return GuideColors.backdrop(style, NuvioTheme.colors)
 }
 
@@ -383,6 +411,7 @@ internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawGuideBackdrop(
  */
 @Composable
 internal fun guideSurface(): Color {
+    if (ModernLook.on) return ModernLook.Card
     // The same dark, see-through glass as the info panel at the top (glassColor): the theme's
     // background, not its lighter "elevated" grey, which read as a different, flatter material
     // next to it. The tiles also get a soft white edge (see ProgramBlock/channel cell) — the
@@ -393,6 +422,7 @@ internal fun guideSurface(): Color {
 /** Shows on now, and the group on screen: raised glass unless pure-black surfaces are enabled. */
 @Composable
 internal fun guideSurfaceVariant(): Color {
+    if (ModernLook.on) return ModernLook.CardRaised
     return GuideColors.surfaceVariant(NuvioTheme.colors, LocalGuideDarkness.current)
 }
 
@@ -917,7 +947,7 @@ internal fun aboutLine(m: ChannelAbout): String =
 
 /** The corner rounding for Live TV's cards and tiles. */
 @Composable
-internal fun liveCorner(): androidx.compose.ui.unit.Dp = 12.dp
+internal fun liveCorner(): androidx.compose.ui.unit.Dp = if (ModernLook.on) 14.dp else 12.dp
 
 /**
  * A message over the video ("Reconnecting…") with the reason underneath, wrapped onto as many

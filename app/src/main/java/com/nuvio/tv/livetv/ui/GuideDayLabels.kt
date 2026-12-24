@@ -45,6 +45,9 @@ internal class GuideDayLabels(private val locale: Locale, private val zone: Zone
         else -> (if (fullWeekday) longDate else shortDate).format(Date(ms))
     }
 
+    /** "Wed, Dec 23, 7:23 PM", in the language's own order. */
+    fun dateClock(ms: Long, use24h: Boolean): String = "${shortDate.format(Date(ms))}, ${formatClock(ms, use24h)}"
+
     fun midnightBadge(ms: Long, now: Long): String {
         val dayName = weekday.format(Date(ms))
         val text = if (localDay(ms) - localDay(now) == 1L) {

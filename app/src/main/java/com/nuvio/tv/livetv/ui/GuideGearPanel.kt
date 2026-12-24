@@ -177,6 +177,7 @@ internal fun GuideGearPanel(
                     }) { focused ->
                         Column(Modifier.weight(1f)) {
                             LiveText("Guide darkness", size = 13.sp, weight = if (focused) FontWeight.Bold else FontWeight.Medium, color = gearText(focused))
+                            if (settings.modernLook) LiveText("Classic look only", size = 10.sp, color = gearText(focused, dim = true))
                         }
                         LiveText(
                             when (settings.guideInfoBackground) { "darker" -> androidx.compose.ui.res.stringResource(com.nuvio.tv.R.string.iptv_settings_standard); "solid" -> androidx.compose.ui.res.stringResource(com.nuvio.tv.R.string.iptv_settings_darkest); else -> androidx.compose.ui.res.stringResource(com.nuvio.tv.R.string.iptv_settings_lightest) },
@@ -184,12 +185,19 @@ internal fun GuideGearPanel(
                         )
                     }
                 }
+                GearRow(Modifier.fillMaxWidth(), onClick = { onChange { it.copy(modernLook = !it.modernLook) } }) { focused ->
+                    Column(Modifier.weight(1f)) {
+                        LiveText("Look", size = 13.sp, weight = if (focused) FontWeight.Bold else FontWeight.Medium, color = gearText(focused))
+                        LiveText("The guide and Sports", size = 10.sp, color = gearText(focused, dim = true))
+                    }
+                    LiveText(if (settings.modernLook) "Modern" else "Classic", size = 12.sp, color = gearText(focused, dim = true))
+                }
                 GearRow(Modifier.fillMaxWidth(), onClick = {
                     onChange { it.copy(guideBackdrop = GuideBackdrops.next(it.guideBackdrop)) }
                 }) { focused ->
                     Column(Modifier.weight(1f)) {
                         LiveText("Background color", size = 13.sp, weight = if (focused) FontWeight.Bold else FontWeight.Medium, color = gearText(focused))
-                        LiveText("Behind the guide and Sports", size = 10.sp, color = gearText(focused, dim = true))
+                        LiveText(if (settings.modernLook) "Classic look only" else "Behind the guide and Sports", size = 10.sp, color = gearText(focused, dim = true))
                     }
                     LiveText(
                         GuideBackdrops.label(settings.guideBackdrop),
@@ -219,14 +227,16 @@ internal fun GuideGearPanel(
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 internal fun GuideGearButton(modifier: Modifier = Modifier, onOpen: () -> Unit, onDown: () -> Unit) {
     var focused by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
-    val cell = liveCellColors(focused, Color.White.copy(alpha = 0.10f))
-    val shape = RoundedCornerShape(10.dp)
+    val modern = ModernLook.on
+    val cell = if (modern) modernGuideCell(focused, ModernLook.GuideCell, Color.White) else liveCellColors(focused, Color.White.copy(alpha = 0.10f))
+    val shape = RoundedCornerShape(if (modern) 17.dp else 10.dp)
+    val edge = if (focused) cell.border else if (modern) Color.Transparent else GuideGlassEdge
     Box(
         modifier = modifier
             .size(34.dp)
             .clip(shape)
             .background(cell.background)
-            .border(if (focused) 2.dp else 1.dp, if (focused) cell.border else GuideGlassEdge, shape)
+            .border(if (focused) 2.dp else 1.dp, edge, shape)
             .onFocusChanged { focused = it.isFocused }
             .onPreviewKeyEvent { e ->
                 if (e.key == Key.DirectionDown) {
@@ -255,12 +265,14 @@ internal fun GuideGearButton(modifier: Modifier = Modifier, onOpen: () -> Unit, 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 internal fun GuideMultiviewButton(modifier: Modifier = Modifier, onOpen: () -> Unit, onDown: () -> Unit) {
     var focused by remember { androidx.compose.runtime.mutableStateOf(false) }
-    val cell = liveCellColors(focused, Color.White.copy(alpha = 0.10f))
-    val shape = RoundedCornerShape(10.dp)
+    val modern = ModernLook.on
+    val cell = if (modern) modernGuideCell(focused, ModernLook.GuideCell, Color.White) else liveCellColors(focused, Color.White.copy(alpha = 0.10f))
+    val shape = RoundedCornerShape(if (modern) 17.dp else 10.dp)
+    val edge = if (focused) cell.border else if (modern) Color.Transparent else GuideGlassEdge
     val tint = focusedTextColor(focused)
     Box(
         modifier.size(34.dp).clip(shape).background(cell.background)
-            .border(if (focused) 2.dp else 1.dp, if (focused) cell.border else GuideGlassEdge, shape)
+            .border(if (focused) 2.dp else 1.dp, edge, shape)
             .semantics { contentDescription = "Multiview" }
             .onFocusChanged { focused = it.isFocused }
             .onPreviewKeyEvent { event ->
@@ -303,14 +315,16 @@ internal fun GuideRecordingsButton(modifier: Modifier = Modifier, onOpen: () -> 
     }
     val recordingNow = recorder?.recordings?.collectAsState()?.value.orEmpty()
         .any { it.status == com.nuvio.tv.livetv.record.RecordingStatus.RECORDING }
-    val cell = liveCellColors(focused, Color.White.copy(alpha = 0.10f))
-    val shape = RoundedCornerShape(10.dp)
+    val modern = ModernLook.on
+    val cell = if (modern) modernGuideCell(focused, ModernLook.GuideCell, Color.White) else liveCellColors(focused, Color.White.copy(alpha = 0.10f))
+    val shape = RoundedCornerShape(if (modern) 17.dp else 10.dp)
+    val edge = if (focused) cell.border else if (modern) Color.Transparent else GuideGlassEdge
     Box(
         modifier = modifier
             .size(34.dp)
             .clip(shape)
             .background(cell.background)
-            .border(if (focused) 2.dp else 1.dp, if (focused) cell.border else GuideGlassEdge, shape)
+            .border(if (focused) 2.dp else 1.dp, edge, shape)
             .onFocusChanged { focused = it.isFocused }
             .onPreviewKeyEvent { e ->
                 if (e.key == Key.DirectionDown) {

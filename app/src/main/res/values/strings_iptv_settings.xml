@@ -259,6 +259,11 @@
     <string name="iptv_settings_frame_rate_on_the_info_bar">"Frame Rate on the Info Bar"</string>
     <string name="iptv_settings_shows_how_smooth_the_channel_is_25_30">"Shows how smooth the channel is (25, 30, 50 or 60 FPS) next to the picture size while watching full screen. Handy for live sports."</string>
     <string name="iptv_settings_look">"Look"</string>
+    <string name="iptv_settings_modern_look">"Guide &amp; Sports Look"</string>
+    <string name="iptv_settings_modern_look_note">"Modern: flat black with plain grey rows. Classic: see-through rows over a colored background."</string>
+    <string name="iptv_settings_look_modern">"Modern"</string>
+    <string name="iptv_settings_look_classic">"Classic"</string>
+    <string name="iptv_settings_classic_only">"Used by the Classic look only."</string>
     <string name="iptv_settings_guide_sports_background">"Guide &amp; Sports Background"</string>
     <string name="iptv_settings_the_backdrop_behind_the_tv_guide_and_the">"The backdrop behind the TV Guide and the Sports hub. Follows your color theme, or pick one of the app icon colors."</string>
     <string name="iptv_settings_highlight_style">"Highlight Style"</string>

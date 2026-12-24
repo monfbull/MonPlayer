@@ -70,6 +70,7 @@ import androidx.tv.material3.Icon
 import coil3.compose.AsyncImage
 import com.nuvio.tv.livetv.ui.ChannelLogo
 import com.nuvio.tv.livetv.ui.LiveText
+import com.nuvio.tv.livetv.ui.ModernLook
 import com.nuvio.tv.livetv.ui.formatClock
 import com.nuvio.tv.livetv.sports.probe.SportsProbeResult
 import com.nuvio.tv.livetv.sports.probe.SportsProbeStatusLine
@@ -90,17 +91,20 @@ internal object SportsLook {
     // Translucent and a shade lighter (not flat near-black), so cards read as glass over the
     // hub's own background, matching the full-screen player's bar and gear panel. Alpha alone
     // barely shows against a background this close in tone, so the edge is bumped up too.
-    val Card = Color(0xAD1E212C)
-    val CardRaised = Color(0xB8282C3A)
-    val Border = Color.White.copy(alpha = 0.20f)
-    val Divider = Color.White.copy(alpha = 0.08f)
-    val Dim = Color(0xFF8B90A0)
-    val Faint = Color(0xFF5D6170)
+    val Card: Color get() = if (ModernLook.on) ModernLook.Card else Color(0xAD1E212C)
+    val CardRaised: Color get() = if (ModernLook.on) ModernLook.CardRaised else Color(0xB8282C3A)
+    val Border: Color get() = if (ModernLook.on) ModernLook.Divider else Color.White.copy(alpha = 0.20f)
+    val Divider: Color get() = if (ModernLook.on) ModernLook.Divider else Color.White.copy(alpha = 0.08f)
+    val Dim: Color get() = if (ModernLook.on) ModernLook.TextTertiary else Color(0xFF8B90A0)
+    val Faint: Color get() = if (ModernLook.on) ModernLook.TextFaint else Color(0xFF5D6170)
     val Live = Color(0xFFE53935)
     val Flash = Color(0xFFFFD54A)
-    val Ink = Color(0xFF0B0C10)
-    val Shape = RoundedCornerShape(14.dp)
-    val SmallShape = RoundedCornerShape(10.dp)
+    val Ink: Color get() = if (ModernLook.on) ModernLook.Background else Color(0xFF0B0C10)
+    private val classicShape = RoundedCornerShape(14.dp)
+    private val classicSmallShape = RoundedCornerShape(10.dp)
+    private val modernShape = RoundedCornerShape(18.dp)
+    val Shape: RoundedCornerShape get() = if (ModernLook.on) modernShape else classicShape
+    val SmallShape: RoundedCornerShape get() = if (ModernLook.on) classicShape else classicSmallShape
 
     /** Scores with every digit the same width, so 9 → 10 doesn't shift the row. */
     val ScoreStyle = TextStyle(fontFeatureSettings = "tnum", fontWeight = FontWeight.Black)
@@ -118,6 +122,8 @@ internal object SportsSpace {
     val RowPad = 2.dp
     /** Between two rows at the top of a page (12dp once each row's [RowPad] is added). */
     val RowGap = 8.dp
+    /** A page's left margin (the main menu slides over the page and needs no room). */
+    val Side = 24.dp
     /** Between cards, across and down. */
     val Card = 10.dp
     /** Above a section's heading in a list ("LIVE NOW", "COMING UP"): 20dp with the card gap. */
@@ -141,7 +147,7 @@ internal fun Modifier.sportsFrame(
     focused: Boolean,
     playing: Boolean = false,
     accent: Color,
-    radius: Dp = 14.dp,
+    radius: Dp = if (ModernLook.on) 18.dp else 14.dp,
     background: Color = SportsLook.Card,
     clipContent: Boolean = true,
     chosen: Boolean = false
@@ -402,6 +408,8 @@ internal fun StateBadge(ev: SportsEvent, playing: Boolean, use24h: Boolean) {
     val colors = NuvioTheme.colors
     when {
         playing -> PlayingBadge()
+        // Known from the clock only, until its scores come in.
+        SportsStale.byClock(ev) -> SportsBadge(if (ev.state == GameState.LIVE) "STARTED" else "ENDED", Color.White.copy(alpha = 0.12f), Color.White)
         ev.state == GameState.LIVE -> SportsBadge("● LIVE", SportsLook.Live, Color.White)
         ev.state == GameState.POST -> SportsBadge("FINAL", Color.White.copy(alpha = 0.12f), Color.White)
         ev.state == GameState.OFF -> SportsBadge((ev.status ?: "POSTPONED").uppercase(), Color(0x33FF8A80), Color(0xFFFF8A80))
@@ -526,7 +534,9 @@ internal fun GameCard(
                 contentAlignment = Alignment.Center
             ) { EventMark(ev, league, 28.dp) }
             Column(Modifier.weight(1f).fillMaxHeight()) {
-                if (sides.size == 2) {
+                if (sides.size == 2 && ModernLook.on) {
+                    ModernMatchup(ev, sport, sides, hideScores, Modifier.fillMaxSize(), follows, logo = 46.dp, name = 14.sp, score = 24.sp, showRecords = true)
+                } else if (sides.size == 2) {
                     val showScore = ev.hasScore && !hideScores
                     val lead = if (showScore) sides.maxByOrNull { it.score?.toDoubleOrNull() ?: 0.0 } else null
                     val tied = showScore && sides[0].score == sides[1].score

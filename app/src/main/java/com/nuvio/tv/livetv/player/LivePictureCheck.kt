@@ -4,6 +4,8 @@ import android.graphics.Bitmap
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
+import android.util.Log
 import android.view.PixelCopy
 import android.view.SurfaceView
 import androidx.media3.common.Player
@@ -37,6 +39,14 @@ internal object LivePictureCheck {
         val view = viewOf(player) ?: return null
         if (!view.isAttachedToWindow || view.width < 2 || view.height < 2) return null
         if (!view.holder.surface.isValid) return null
+        // MonPlayer: finding out whether this copy sets off the graphics chip errors that break the
+        // app's drawing. Off for a test with: setprop log.tag.MonPicCheckOff DEBUG (until a restart).
+        if (Log.isLoggable(OFF_TAG, Log.DEBUG)) {
+            Log.i(TAG, "picture copy: skipped (switched off)")
+            return null
+        }
+        val startedAt = SystemClock.elapsedRealtime()
+        Log.i(TAG, "picture copy: start ${view.width}x${view.height}")
         val bmp = runCatching { Bitmap.createBitmap(SAMPLE_W, SAMPLE_H, Bitmap.Config.ARGB_8888) }.getOrNull() ?: return null
         // Not recycled by hand: a copy still on its way after a timeout writes into it.
         val result = withTimeoutOrNull(SAMPLE_TIMEOUT_MS) {
@@ -46,6 +56,7 @@ internal object LivePictureCheck {
                 }.onFailure { if (cont.isActive) cont.resume(PixelCopy.ERROR_UNKNOWN) }
             }
         }
+        Log.i(TAG, "picture copy: ${result ?: "timed out"} after ${SystemClock.elapsedRealtime() - startedAt} ms")
         if (result != PixelCopy.SUCCESS) return null
         val pixels = IntArray(SAMPLE_W * SAMPLE_H).also { bmp.getPixels(it, 0, SAMPLE_W, 0, 0, SAMPLE_W, SAMPLE_H) }
         // One colour all over (all black, as some boxes return for protected or tunnelled
@@ -54,6 +65,8 @@ internal object LivePictureCheck {
         return pixels.takeIf { p -> p.any { it != first } }
     }
 
+    private const val TAG = "MonPlayerNet"
+    private const val OFF_TAG = "MonPicCheckOff"
     private const val SAMPLE_W = 48
     private const val SAMPLE_H = 27
     private const val SAMPLE_TIMEOUT_MS = 500L

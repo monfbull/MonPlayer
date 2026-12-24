@@ -26,6 +26,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.SharingStarted
@@ -97,6 +98,8 @@ data class LiveTvUiState(
     val ungroupedChannels: List<LiveChannel> = channels,
     val hasSources: Boolean = true,
     val searchQuery: String = "",
+    /** The search is still looking through the guide for matching shows (no "no matches" message yet). */
+    val searchingShows: Boolean = false,
     /** Non-special groups in the order shown, used when the user moves a group. */
     val orderableGroupIds: List<String> = emptyList(),
     val customGroups: List<ChannelGroup> = emptyList(),
@@ -148,7 +151,7 @@ class LiveTvViewModel @Inject constructor(
     val settingsLoaded: StateFlow<Boolean> = _settingsLoaded
 
     val settings: StateFlow<LiveTvSettings> = prefs.settings
-        .onEach { _settingsLoaded.value = true }
+        .onEach { ModernLook.on = it.modernLook; _settingsLoaded.value = true }
         .stateIn(viewModelScope, SharingStarted.Eagerly, LiveTvSettings())
 
     val userState: StateFlow<LiveUserState> = prefs.userState
@@ -173,7 +176,10 @@ class LiveTvViewModel @Inject constructor(
     private val _now = MutableStateFlow(System.currentTimeMillis())
     val now: StateFlow<Long> = _now
 
-    private val searchQuery = MutableStateFlow("")
+    /** What the Search group shows: the words, the channels with a matching show, and whether that lookup is still running. */
+    private data class GuideSearch(val query: String = "", val showKeys: Set<String> = emptySet(), val pending: Boolean = false)
+    private val guideSearch = MutableStateFlow(GuideSearch())
+    private var searchShowsJob: kotlinx.coroutines.Job? = null
 
     /**
      * Guide Time Offset: each channel's listings as last moved, by the original list. Declared
@@ -243,15 +249,16 @@ class LiveTvViewModel @Inject constructor(
      * nothing downstream runs unless a game was added, moved or dropped.
      */
     internal val guideGames: StateFlow<com.nuvio.tv.livetv.sports.GuideGames> = combine(
-        sportsRepository.known, sportsRepository.settings.map { it.showInSidebar }.distinctUntilChanged()
-    ) { events, on -> if (on) events else emptyList() }
+        sportsRepository.known, sportsRepository.matches, sportsRepository.settings.map { it.showInSidebar }.distinctUntilChanged()
+    ) { events, matches, on -> if (on) events to matches else emptyList<com.nuvio.tv.livetv.sports.SportsEvent>() to emptyMap() }
         .conflate()
-        .transform { events ->
-            emit(com.nuvio.tv.livetv.sports.GuideGames.from(events, System.currentTimeMillis()))
+        .transform { (events, matches) ->
+            emit(com.nuvio.tv.livetv.sports.GuideGames.from(events, System.currentTimeMillis()) to
+                com.nuvio.tv.livetv.sports.GuideGames.listings(matches))
             if (events.isNotEmpty()) delay(15_000)
         }
         .distinctUntilChanged()
-        .map { com.nuvio.tv.livetv.sports.GuideGames(it) }
+        .map { (games, listed) -> com.nuvio.tv.livetv.sports.GuideGames(games, listed) }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), com.nuvio.tv.livetv.sports.GuideGames.NONE)
 
@@ -324,11 +331,13 @@ class LiveTvViewModel @Inject constructor(
             Triple(a, if (held != null) b.copy(recent = held) else b, c)
         },
         session.currentGroupId,
-        searchQuery,
+        guideSearch,
         combine(hasSources, com.nuvio.tv.livetv.parental.ParentalControls.unlocked) { h, _ -> h },
         stationIndex
-    ) { (channels, user, s), groupIdRaw, query, hasSrc, stations ->
-        buildUi(channels, user, s, groupIdRaw, query, hasSrc, stations = stations.takeIf { s.groupDuplicateChannels })
+    ) { (channels, user, s), groupIdRaw, search, hasSrc, stations ->
+        val built = buildUi(channels, user, s, groupIdRaw, search.query, hasSrc,
+            stations = stations.takeIf { s.groupDuplicateChannels }, showKeys = search.showKeys)
+        if (search.pending) built.copy(searchingShows = true) else built
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Eagerly, LiveTvUiState())
 
     /** Channels by backup name (see [backupName]), worked out once for the whole app; null until then. */
@@ -473,13 +482,32 @@ class LiveTvViewModel @Inject constructor(
     fun setSearchQuery(q: String) {
         val previous = session.currentGroupId.value
         if (previous != null && previous != ChannelGroup.SEARCH) searchReturnGroup = previous
-        searchQuery.value = q
+        searchShowsJob?.cancel()
+        val words = q.trim()
+        val search = GuideSearch(q, pending = words.length >= 2)
+        guideSearch.value = search
         session.currentGroupId.value = ChannelGroup.SEARCH
+        // Also the channels with a show by that name, on now or starting within the hours the guide has on screen.
+        if (search.pending) searchShowsJob = viewModelScope.launch(Dispatchers.Default) {
+            val found = try {
+                val keys = uiState.value.allVisibleChannels.map { it.key }
+                searchUpcomingGuide(words, keys, System.currentTimeMillis(), GUIDE_SEARCH_SHOWS_AHEAD_MS).keys
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                emptySet()
+            }
+            // Replaced by a newer search meanwhile: that one shows its own results.
+            ensureActive()
+            // Results and "done" together, so "no matches" never shows before the shows are in.
+            guideSearch.compareAndSet(search, search.copy(showKeys = found, pending = false))
+        }
     }
 
     /** Back from search results: the group you were in before searching (or the first group). */
     fun leaveSearch() {
-        searchQuery.value = ""
+        searchShowsJob?.cancel()
+        guideSearch.value = GuideSearch()
         val back = searchReturnGroup?.takeIf { id -> uiState.value.groups.any { it.id == id } }
         session.currentGroupId.value = back ?: uiState.value.defaultGroupId
         searchReturnGroup = null
@@ -1997,6 +2025,9 @@ internal fun sameForLiveTvLists(a: LiveUserState, b: LiveUserState): Boolean =
         // A copy spot's own rename/number/logo changes only its row (the original's list is unchanged).
         a.channelNames == b.channelNames && a.channelNumbers == b.channelNumbers && a.channelLogos == b.channelLogos
 
+/** How far ahead the guide's search looks for shows: what the guide has on screen (now and the next two hours). */
+private const val GUIDE_SEARCH_SHOWS_AHEAD_MS = 2L * 60 * 60 * 1000
+
 /** The guide's groups and the channels of [groupIdRaw], from your saved choices (also used by Home's row). */
 internal fun buildUi(
     channels: List<LiveChannel>,
@@ -2011,7 +2042,9 @@ internal fun buildUi(
      * of falling back to All channels (thousands of cards on the home screen).
      */
     exactGroup: Boolean = false,
-    stations: GuideStations? = null
+    stations: GuideStations? = null,
+    /** Channels kept in search results because a show on them matches the search. */
+    showKeys: Set<String> = emptySet()
 ): LiveTvUiState {
     val visibility = liveTvChannelVisibility(channels, user, s)
     val notHidden = visibility.notHidden
@@ -2173,9 +2206,14 @@ internal fun buildUi(
         groupId == ChannelGroup.RECENT -> recent
         groupId == ChannelGroup.SEARCH -> {
             val q = query.trim()
-            if (q.isEmpty()) emptyList() else sorted(visible.filter {
-                it.name.contains(q, ignoreCase = true) || it.number.toString() == q
-            })
+            if (q.isEmpty()) emptyList() else {
+                // Channels matching by name or number first, then the ones with a matching show.
+                val byName = visible.filter { it.name.contains(q, ignoreCase = true) || it.number.toString() == q }
+                if (showKeys.isEmpty()) sorted(byName) else {
+                    val named = byName.mapTo(HashSet()) { it.key }
+                    sorted(byName) + sorted(visible.filter { it.key !in named && it.key in showKeys })
+                }
+            }
         }
         groupId in lockedIds -> emptyList()
         groupId.startsWith(ChannelGroup.CUSTOM_PREFIX) ->

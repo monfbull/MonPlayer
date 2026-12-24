@@ -705,7 +705,10 @@ internal fun StripGameCard(
                 if (assignedPanes.isNotEmpty()) NuvioTheme.colors.Secondary else Color.White,
             )
         }
-        if (sides.size == 2) {
+        if (sides.size == 2 && com.nuvio.tv.livetv.ui.ModernLook.on) {
+            ModernMatchup(event, sport, sides, hideScores, Modifier.fillMaxWidth().height(52.dp), logo = 34.dp, name = 12.sp, score = 18.sp,
+                showRecords = sport == Sport.AMERICAN_FOOTBALL && !hideScores)
+        } else if (sides.size == 2) {
             sides.forEach { side ->
                 TeamBand(event.id, side, showScore = event.hasScore && !hideScores, dim = false, followed = false,
                     modifier = Modifier.height(26.dp), logo = 20.dp, name = 11.sp, score = 17.sp, extra = null,

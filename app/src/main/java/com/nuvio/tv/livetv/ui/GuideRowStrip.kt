@@ -75,22 +75,23 @@ internal fun GuideRowStrip(
     val measurer = rememberTextMeasurer(cacheSize = 256)
     val density = LocalDensity.current
     val base = androidx.compose.material3.LocalTextStyle.current
-    val corner = liveCorner()
+    val modern = ModernLook.on
+    val corner = if (modern) ModernLook.GuideCorner else liveCorner()
     val bell = rememberVectorPainter(Icons.Default.Notifications)
     val replay = rememberVectorPainter(Icons.Default.History)
     val secondary = NuvioTheme.colors.Secondary
     val onSecondary = NuvioTheme.colors.OnSecondary
-    val styles = remember(base, titleSize, smallSize) {
+    val styles = remember(base, titleSize, smallSize, modern) {
         StripStyles(
-            title = base.copy(fontSize = titleSize, fontWeight = FontWeight.Normal),
+            title = base.copy(fontSize = titleSize, fontWeight = if (modern) FontWeight.SemiBold else FontWeight.Normal),
             italic = base.copy(fontSize = titleSize, fontStyle = FontStyle.Italic),
             small = base.copy(fontSize = smallSize),
             tag = base.copy(fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
         )
     }
     Canvas(Modifier.fillMaxSize()) {
-        val outer = 3.dp.toPx()
-        val pad = 10.dp.toPx()
+        val outer = (if (modern) ModernLook.ShowGap / 2 else 3.dp).toPx()
+        val pad = (if (modern) 12.dp else 10.dp).toPx()
         val gap = 6.dp.toPx()
         val stroke = 2.dp.toPx()
         val r = corner.toPx()
@@ -100,12 +101,16 @@ internal fun GuideRowStrip(
             val w = item.width.toPx() - outer * 2
             if (w <= 0f || left > size.width || left + w < 0f) continue
             drawTile(item, left, w, h, r, stroke)
+            if (modern) item.progress?.let { f ->
+                val tile = Path().apply { addRoundRect(RoundRect(left, 0f, left + w, h, CornerRadius(r, r))) }
+                clipPath(tile) { drawRect(ModernLook.Elapsed, Offset(left, 0f), Size((item.width.toPx() * f - outer).coerceIn(0f, w), h)) }
+            }
             val inner = (w - pad * 2).toInt()
             if (inner > 8) drawContent(
                 item, left + pad, inner, h, measurer, styles, gap,
-                dotSize.toPx(), iconSize.toPx(), bell, replay, secondary, onSecondary
+                dotSize.toPx(), iconSize.toPx(), bell, replay, secondary, onSecondary, modern
             )
-            item.progress?.let { f -> drawProgress(left, w, h, r, stroke, f, secondary) }
+            if (!modern) item.progress?.let { f -> drawProgress(left, w, h, r, stroke, f, secondary) }
         }
     }
 }
@@ -114,6 +119,7 @@ private class StripStyles(val title: TextStyle, val italic: TextStyle, val small
 
 private fun DrawScope.drawTile(item: StripItem, left: Float, w: Float, h: Float, r: Float, stroke: Float) {
     drawRoundRect(item.fill, topLeft = Offset(left, 0f), size = Size(w, h), cornerRadius = CornerRadius(r, r))
+    if (item.edge == Color.Transparent) return
     // The glass edge, inside the tile (as the tiles' own outline was).
     val ir = r
     drawRoundRect(
@@ -151,7 +157,9 @@ private fun DrawScope.drawContent(
     bell: androidx.compose.ui.graphics.vector.VectorPainter,
     replay: androidx.compose.ui.graphics.vector.VectorPainter,
     secondary: Color,
-    onSecondary: Color
+    onSecondary: Color,
+    /** The Modern look: soft tags, LIVE after the title. */
+    modern: Boolean
 ) {
     val widthDp = item.width // the show's width, as ProgramBlock checks it
     fun measure(text: String, style: TextStyle, maxW: Int): TextLayoutResult =
@@ -162,10 +170,10 @@ private fun DrawScope.drawContent(
 
     // What comes before and after the title, only where there's room (the same rules as ProgramBlock).
     val showDot = item.recording && widthDp > 40.dp
-    val live = if (item.liveTag && widthDp > 90.dp) measure("LIVE", styles.tag.copy(color = Color.White), innerW) else null
+    val live = if (item.liveTag && widthDp > 90.dp) measure("LIVE", styles.tag.copy(color = if (modern) ModernLook.LiveRed else Color.White), innerW) else null
     val wide = widthDp > 150.dp
     val episode = if (wide) item.episode?.let { e -> measure(e, styles.small.copy(color = item.text.copy(alpha = 0.6f)), innerW) } else null
-    val new = if (wide && item.newTag) measure("NEW", styles.tag.copy(color = onSecondary), innerW) else null
+    val new = if (wide && item.newTag) measure("NEW", styles.tag.copy(color = if (modern) secondary else onSecondary), innerW) else null
     val showBell = item.reminder && widthDp > 60.dp
     val showReplay = item.catchup && widthDp > 60.dp
     val tagPadX = 6.dp.toPx()
@@ -193,12 +201,17 @@ private fun DrawScope.drawContent(
         drawCircle(LIVE_RED, radius = dot / 2f, center = Offset(x + dot / 2f, mid))
         x += dot + gap
     }
-    live?.let { t ->
+    if (!modern) live?.let { t ->
         drawTag(t, x, mid, tagPadX, tagPadY, LIVE_RED)
         x += tagW(t) + gap
     }
     drawText(title, topLeft = Offset(x, mid - title.size.height / 2f))
     x += title.size.width
+    if (modern) live?.let { t ->
+        x += gap
+        drawTag(t, x, mid, tagPadX, tagPadY, ModernLook.LiveRed.copy(alpha = 0.18f))
+        x += tagW(t)
+    }
     episode?.let { t ->
         x += gap
         drawText(t, topLeft = Offset(x, mid - t.size.height / 2f))
@@ -206,7 +219,7 @@ private fun DrawScope.drawContent(
     }
     new?.let { t ->
         x += gap
-        drawTag(t, x, mid, tagPadX, tagPadY, secondary)
+        drawTag(t, x, mid, tagPadX, tagPadY, if (modern) secondary.copy(alpha = 0.18f) else secondary)
         x += tagW(t)
     }
     if (showBell) {

@@ -140,7 +140,8 @@ class SportsViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     /** The guide's chosen backdrop (Settings → Live TV), shared so Sports matches it. */
-    val backdrop: StateFlow<String> = livePrefs.settings.map { it.guideBackdrop }
+    val backdrop: StateFlow<String> = livePrefs.settings
+        .map { com.nuvio.tv.livetv.ui.ModernLook.on = it.modernLook; it.guideBackdrop }
         .distinctUntilChanged()
         .stateIn(viewModelScope, SharingStarted.Eagerly, "auto")
 

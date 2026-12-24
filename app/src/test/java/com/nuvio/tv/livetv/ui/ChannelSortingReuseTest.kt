@@ -33,6 +33,17 @@ class ChannelSortingReuseTest {
     }
 
     @Test
+    fun `Search lists channels by name first, then the ones with a matching show`() {
+        val input = listOf(channel("show", "Alpha"), channel("name", "News One"), channel("both", "News Two"), channel("neither", "Other"))
+        val s = LiveTvSettings(channelSort = ChannelSort.NAME)
+        fun found(q: String, shows: Set<String>) =
+            keys(buildUi(input, LiveUserState(), s, ChannelGroup.SEARCH, q, true, showKeys = shows).channels)
+        assertEquals(listOf("name", "both", "show"), found("news", setOf("show", "both")))
+        assertEquals(listOf("name", "both"), found("news", emptySet()))
+        assertEquals(emptyList<String>(), found(" ", setOf("show")))
+    }
+
+    @Test
     fun `Favorites and custom lists preserve their own opposite order when sort keys tie`() {
         val a = channel("a", "Alpha", 1)
         val b = channel("b", "ALPHA", 1)

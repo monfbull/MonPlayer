@@ -45,6 +45,13 @@ internal fun untilLabel(startMs: Long, now: Long, dayEnd: Long): String {
     }
 }
 
+/**
+ * Its card says "Starting" (see [untilLabel]): its time has come, but the scoreboard doesn't have it
+ * under way yet. Not once it should be over: that one never started, or its scores stopped coming.
+ */
+internal fun isStarting(ev: SportsEvent, now: Long): Boolean =
+    ev.state == GameState.PRE && ev.hasTime && ev.startMs - now < 60_000L && now < endEstimate(ev)
+
 /** What the corner of a card says: the game clock, "Started 1:00", "Final", or the start time. */
 internal fun cornerStatus(ev: SportsEvent, use24h: Boolean, hideScores: Boolean): String = when (ev.state) {
     GameState.LIVE -> if (!hideScores && ev.status != null && ev.source != EventSource.GUIDE && ev.hasScore) ev.status

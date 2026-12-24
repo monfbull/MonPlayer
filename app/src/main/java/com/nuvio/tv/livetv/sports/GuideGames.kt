@@ -1,18 +1,19 @@
 package com.nuvio.tv.livetv.sports
 
 import com.nuvio.tv.livetv.data.boundedCache
+import com.nuvio.tv.livetv.model.ChannelPlacement
 import com.nuvio.tv.livetv.model.EpgProgram
 import com.nuvio.tv.livetv.model.descriptionText
 import com.nuvio.tv.livetv.model.subTitle
 import com.nuvio.tv.livetv.sports.SportsCatalog.hasWord
 import com.nuvio.tv.livetv.sports.SportsCatalog.norm
 
-/** A game as the guide shows it: "Bears at Lions", with the two teams in that order for their logos. */
+/** A game as the guide shows it: "Bears @ Lions", with the two teams in that order for their logos. */
 internal data class GuideGame(
     val eventId: String,
     val leagueId: String,
     val startMs: Long,
-    /** "at", or "v" where the home team comes first. */
+    /** "@", or "v" where the home team comes first. */
     val between: String,
     val first: TeamInfo,
     val second: TeamInfo
@@ -21,15 +22,18 @@ internal data class GuideGame(
 }
 
 /**
- * Tells which game a show in the guide is, so the guide can call it "Bears at Lions" instead of
+ * Tells which game a show in the guide is, so the guide can call it "Bears @ Lions" instead of
  * "NFL Football: Chicago Bears at Detroit Lions (Week 16)". Only when the listing names both
  * teams and is on at the game's time: anything less sure keeps the guide's own title. Replays,
  * highlights and studio shows keep theirs too.
  *
+ * A listing the Sports page is sure about ([listed], see [listings]) counts too: it has read the
+ * full details, so it knows a bowl listed under its own name.
+ *
  * Reads the listing's text only (no database, no requests), and remembers each answer, so rows
  * can ask while they are drawn.
  */
-internal class GuideGames(games: List<GuideGame>) {
+internal class GuideGames(games: List<GuideGame>, private val listed: Map<String, Map<String, Set<String>>> = emptyMap()) {
     private class Entry(
         val game: GuideGame, val school: Boolean, val women: Boolean, val leagueText: String, val leagueWords: List<String>,
         val a: List<String>, val aWeak: List<String>, val b: List<String>, val bWeak: List<String>
@@ -45,6 +49,7 @@ internal class GuideGames(games: List<GuideGame>) {
     private val plainWords = HashSet(PLAIN_WORDS)
     private val sportWords = HashSet(SPORT_NAMES)
     private val answers = boundedCache<Key, Answer>(2_000)
+    private val byId = if (listed.isEmpty()) emptyMap() else games.associateBy { it.eventId }
 
     init {
         for (g in games) {
@@ -70,6 +75,17 @@ internal class GuideGames(games: List<GuideGame>) {
     fun gameFor(p: EpgProgram): GuideGame? {
         if (isEmpty) return null
         return answers.getOrPut(Key(p.title, p.description, p.startMs, p.stopMs)) { Answer(find(p)) }.game
+    }
+
+    /** [gameFor], or the game Sports matched this show to on [channelKey]. */
+    fun gameFor(p: EpgProgram, channelKey: String): GuideGame? = gameFor(p) ?: matchedBySports(p, channelKey)
+
+    private fun matchedBySports(p: EpgProgram, channelKey: String): GuideGame? {
+        val ids = listed[ChannelPlacement.baseKeyOf(channelKey)]?.get(p.title) ?: return null
+        // The same title can be on again later (a replay): only the show on at the game's time.
+        val game = ids.mapNotNull { byId[it] }.filter { onAt(p, it.startMs) }.singleOrNull() ?: return null
+        val title = norm(SportsMatcher.cleanTitle(p.title))
+        return game.takeUnless { SportsCatalog.NOT_LIVE_WORDS.any { hasWord(title, it) } || STUDIO_WORDS.any { hasWord(title, it) } }
     }
 
     /**
@@ -153,8 +169,22 @@ internal class GuideGames(games: List<GuideGame>) {
                 val sides = ev.ordered(sport)
                 if (sides.size != 2) return@mapNotNull null
                 val (one, two) = sides.map { it.team.copy(record = null) }
-                GuideGame(ev.id, ev.leagueId, ev.startMs, if (sport.homeFirst) "v" else "at", one, two)
+                GuideGame(ev.id, ev.leagueId, ev.startMs, if (sport.homeFirst) "v" else "@", one, two)
             }.sortedWith(compareBy({ it.startMs }, { it.eventId }))
+        }
+
+        /**
+         * The guide shows Sports is sure are a game: channel -> the show's title -> event ids. By
+         * title, since matches saved from last time don't keep the show's times.
+         */
+        fun listings(matches: Map<String, List<ChannelMatch>>): Map<String, Map<String, Set<String>>> {
+            val out = HashMap<String, HashMap<String, HashSet<String>>>()
+            for ((id, list) in matches) for (m in list) {
+                if (!m.sure || !m.how.startsWith("Guide: ")) continue
+                val title = m.program?.title ?: m.cachedGuideTitle ?: continue
+                out.getOrPut(ChannelPlacement.baseKeyOf(m.channel.key)) { HashMap() }.getOrPut(title) { HashSet() } += id
+            }
+            return out
         }
 
         /** The show is on at the game's time (the times [SportsMatcher] calls usual). */

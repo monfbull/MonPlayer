@@ -140,6 +140,25 @@ class SportsEventListingsTest {
         assertEquals(listOf(tomorrow.id), next.sections.upcoming.map { it.id })
     }
 
+    @Test fun `a game that is starting is under live now, not coming up`() {
+        fun waiting(id: String, at: Long) = event(id, EventSource.FIXTURES, at = at).copy(state = GameState.PRE)
+        val live = event("live", EventSource.FIXTURES, at = now - hour)
+        val late = waiting("late", now - 10 * 60_000L)
+        val aboutTo = waiting("about-to", now + 30_000L)
+        val soon = waiting("soon", now + 60_000L)
+        val neverStarted = waiting("never-started", now - 2 * hour)
+        val postponed = waiting("postponed", now - 10 * 60_000L).copy(state = GameState.OFF)
+        val untimed = waiting("untimed", now - 10 * 60_000L).copy(hasTime = false)
+        val raw = listOf(live, late, aboutTo, soon, neverStarted, postponed, untimed)
+        val all = page(raw, raw, choice(SportsListingSource.SCHEDULE)).sections
+        assertEquals(setOf("live", "late", "about-to"), all.live.map { it.id }.toSet())
+        assertEquals(setOf("soon", "never-started", "postponed", "untimed"), all.upcoming.map { it.id }.toSet())
+        assertEquals(3, all.liveCount)
+        val onlyLive = page(raw, raw, choice(SportsListingSource.SCHEDULE), SportsPageQuery(0, CHIP_LIVE, null, null)).sections
+        assertEquals(setOf("live", "late", "about-to"), onlyLive.live.map { it.id }.toSet())
+        assertTrue(onlyLive.upcoming.isEmpty())
+    }
+
     private fun choice(source: SportsListingSource, league: String = moto) =
         SportsFollows(pins = listOf(league), listingSources = mapOf(league to source))
 

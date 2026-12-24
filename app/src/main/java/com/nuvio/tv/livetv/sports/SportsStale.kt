@@ -8,6 +8,41 @@ package com.nuvio.tv.livetv.sports
  */
 internal object SportsStale {
     private const val HOUR = 3_600_000L
+    private const val STARTED = "Started"
+    private const val ENDED = "Ended"
+    /** Past its usual length by this much before a game counts as over: most run a little late. */
+    private const val OVERRUN_MS = 30 * 60_000L
+    /** A feed asked this recently knows better than the clock (a delayed start, overtime). */
+    private const val TRUST_MS = 15 * 60_000L
+
+    /**
+     * What a head-to-head game's saved state should be by the clock: started once its start time
+     * has passed, ended once it is well past its usual length. Null: leave it as it is.
+     * [checkedAt] is when its scores were last asked for (0: not known).
+     */
+    fun clockState(ev: SportsEvent, now: Long, checkedAt: Long): GameState? {
+        if (!ev.hasTime || ev.sides.size != 2 || now < ev.startMs) return null
+        if (ev.state != GameState.PRE && ev.state != GameState.LIVE) return null
+        if (checkedAt >= ev.startMs && now - checkedAt < TRUST_MS) return null
+        // A Test match runs for days: its usual length says nothing.
+        val timeless = ev.endMs == null && SportsCatalog.league(ev.leagueId)?.sport == Sport.CRICKET
+        val state = if (!timeless && now >= endEstimate(ev) + OVERRUN_MS) GameState.POST else GameState.LIVE
+        return state.takeIf { it != ev.state }
+    }
+
+    /** [ev] moved on to [state] by the clock. No score: the saved one, if any, is out of date. */
+    fun moved(ev: SportsEvent, state: GameState): SportsEvent = ev.copy(
+        state = state,
+        status = if (state == GameState.POST) ENDED else STARTED,
+        progress = null,
+        situation = null,
+        away = ev.away?.copy(score = null, winner = false, onOffense = false),
+        home = ev.home?.copy(score = null, winner = false, onOffense = false)
+    )
+
+    /** Its state came from the clock, not from a scoreboard. */
+    fun byClock(ev: SportsEvent): Boolean = !ev.hasScore && ev.sides.size == 2 &&
+        (ev.state == GameState.LIVE && ev.status == STARTED || ev.state == GameState.POST && ev.status == ENDED)
 
     /**
      * The longest a game of this sport can plausibly stay live from its start, with room for
@@ -45,14 +80,7 @@ internal object SportsStale {
      */
     fun fix(ev: SportsEvent, now: Long): SportsEvent =
         if (!isStaleLive(ev, now)) ev
-        else ev.copy(
-            state = GameState.POST,
-            status = "Ended",
-            progress = null,
-            situation = null,
-            away = ev.away?.copy(score = null, winner = false, onOffense = false),
-            home = ev.home?.copy(score = null, winner = false, onOffense = false)
-        )
+        else moved(ev, GameState.POST)
 
     /** [fix] for a list; the same list back when nothing needed it (the usual case). */
     fun fixAll(list: List<SportsEvent>, now: Long): List<SportsEvent> {
@@ -76,5 +104,33 @@ internal object SportsStale {
             minutes < 48 * 60 -> "${minutes / 60} h"
             else -> "${minutes / (24 * 60)} days"
         }
+    }
+}
+
+/**
+ * Applies [SportsStale.clockState] to a list of games. The same copies (and the same list) come
+ * back until a game's state moves, so nothing downstream runs again every minute.
+ */
+internal class SportsClock {
+    private var copies = java.util.IdentityHashMap<SportsEvent, SportsEvent>()
+    private var last: List<SportsEvent>? = null
+
+    fun one(ev: SportsEvent, now: Long, checkedAt: Long): SportsEvent {
+        val state = SportsStale.clockState(ev, now, checkedAt) ?: return ev
+        copies[ev]?.takeIf { it.state == state }?.let { return it }
+        return SportsStale.moved(ev, state).also { copies[ev] = it }
+    }
+
+    fun all(list: List<SportsEvent>, now: Long, checkedAt: (SportsEvent) -> Long): List<SportsEvent> {
+        val out = list.map { one(it, now, if (now < it.startMs) 0L else checkedAt(it)) }
+        if (copies.isNotEmpty()) {
+            val keep = java.util.IdentityHashMap<SportsEvent, SportsEvent>()
+            list.forEach { ev -> copies[ev]?.let { keep[ev] = it } }
+            copies = keep
+        }
+        fun same(other: List<SportsEvent>) = other.size == out.size && other.indices.all { other[it] === out[it] }
+        val kept = last?.takeIf(::same) ?: if (same(list)) list else out
+        last = kept
+        return kept
     }
 }

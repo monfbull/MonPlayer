@@ -252,6 +252,7 @@ class LiveTvPreferences @Inject internal constructor(
         val panelBackground = stringPreferencesKey("panel_background")
         val guideInfoBackground = stringPreferencesKey("guide_info_background")
         val guideBackdrop = stringPreferencesKey("guide_backdrop")
+        val modernLook = booleanPreferencesKey("modern_look")
         val recentInPanel = booleanPreferencesKey("recent_in_panel")
         val panelRow = stringPreferencesKey("panel_row")
         val panelRowLists = stringPreferencesKey("panel_row_lists")
@@ -899,6 +900,7 @@ class LiveTvPreferences @Inject internal constructor(
             panelBackground = p[Keys.panelBackground] ?: d.panelBackground,
             guideInfoBackground = p[Keys.guideInfoBackground] ?: d.guideInfoBackground,
             guideBackdrop = p[Keys.guideBackdrop] ?: d.guideBackdrop,
+            modernLook = p[Keys.modernLook] ?: d.modernLook,
             recentInPanel = p[Keys.recentInPanel] ?: d.recentInPanel,
             // Before the choice existed it was an on / off switch for Recent.
             panelRow = p[Keys.panelRow] ?: if (p[Keys.recentInPanel] == false) "OFF" else d.panelRow,
@@ -1318,6 +1320,7 @@ class LiveTvPreferences @Inject internal constructor(
         p[Keys.panelBackground] = s.panelBackground
         p[Keys.guideInfoBackground] = s.guideInfoBackground
         p[Keys.guideBackdrop] = s.guideBackdrop
+        p[Keys.modernLook] = s.modernLook
         p[Keys.recentInPanel] = s.recentInPanel
         p[Keys.panelRow] = s.panelRow
         p[Keys.panelRowLists] = s.panelRowLists

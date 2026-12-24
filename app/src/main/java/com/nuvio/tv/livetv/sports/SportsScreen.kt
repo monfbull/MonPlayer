@@ -209,6 +209,12 @@ object SportsLaunch {
     fun takeCatchup(): Catchup? = catchup.also { catchup = null }
 }
 
+/** The remote's OK, as different remotes send it. */
+private val okKeys = setOf(
+    android.view.KeyEvent.KEYCODE_DPAD_CENTER, android.view.KeyEvent.KEYCODE_ENTER,
+    android.view.KeyEvent.KEYCODE_NUMPAD_ENTER, android.view.KeyEvent.KEYCODE_BUTTON_A,
+)
+
 internal const val CHIP_MINE = "mine"
 internal const val CHIP_LIVE = "live"
 internal const val CHIP_ALL = "all"
@@ -546,6 +552,8 @@ fun SportsScreen(
     // playing: Back works as usual.
     val hostActivity = androidx.compose.ui.platform.LocalContext.current as? com.nuvio.tv.MainActivity
     var backStartedHere by remember { mutableStateOf(false) }
+    // OK is still down from holding it on a game card.
+    var okHeldFromCard by remember { mutableStateOf(false) }
     fun backToFullscreen() {
         val key = playingKey ?: return
         SportsLaunch.openedFromSports(playingEventId(key, events, matches, System.currentTimeMillis()))
@@ -601,6 +609,12 @@ fun SportsScreen(
             .guideBackdrop(backdrop)
             .onGloballyPositioned { root = it.boundsInRoot() }
             .onPreviewKeyEvent { e ->
+                if (okHeldFromCard && e.nativeKeyEvent.keyCode in okKeys) {
+                    val fresh = e.type == KeyEventType.KeyDown && e.nativeKeyEvent.repeatCount == 0 && !e.nativeKeyEvent.isLongPress
+                    if (fresh || e.type == KeyEventType.KeyUp) okHeldFromCard = false
+                    // The hold opened the game's page: the rest of it isn't a press on the button there.
+                    if (!fresh && openId != null) return@onPreviewKeyEvent true
+                }
                 if (e.key != Key.Back) return@onPreviewKeyEvent false
                 val native = e.nativeKeyEvent
                 val canGo = videoOn && playingKey != null && playingNow
@@ -757,7 +771,7 @@ fun SportsScreen(
                 viewModel = viewModel,
                 // Opened here: Back comes back here.
                 onOpen = { ev -> fromRoute = null; fromLabel = null; openGame(ev) },
-                onQuickWatch = ::quickWatch,
+                onQuickWatch = { ev -> okHeldFromCard = true; quickWatch(ev) },
                 onPick = { picker = true },
                 onOpenMultiview = { onOpenMultiview(viewModel.prepareMultiview()) },
                 onWatchChannel = { ch -> SportsLaunch.openedFromSports(); viewModel.watchChannel(ch); onOpenLive() }
@@ -1341,7 +1355,7 @@ private fun SportsHub(
             LiveText(
                 if (videoOn) "OK: game info  ·  Hold OK: watch it in the window  ·  ◀ ▶ through a row" else "OK: game info  ·  Hold OK: watch it  ·  ◀ ▶ through a row",
                 color = NuvioTheme.colors.TextTertiary, size = 10.sp,
-                modifier = Modifier.align(Alignment.BottomStart).padding(start = 60.dp, bottom = 8.dp)
+                modifier = Modifier.align(Alignment.BottomStart).padding(start = SportsSpace.Side + 4.dp, bottom = 8.dp)
             )
             statusLine()
         }
@@ -1352,7 +1366,7 @@ private fun SportsHub(
     if (videoOn) {
         // The same top bar as every Sports page, then the list with the video window beside it.
         // Stops above the hint line at the bottom, so no game sits behind it.
-        Column(Modifier.fillMaxSize().padding(start = 56.dp, end = 28.dp, top = 20.dp, bottom = SportsSpace.Bottom)) {
+        Column(Modifier.fillMaxSize().padding(start = SportsSpace.Side, end = 28.dp, top = 20.dp, bottom = SportsSpace.Bottom)) {
             SportsHubHeader(now, use24h, filters)
             Spacer(Modifier.height(SportsSpace.RowGap))
             Row(Modifier.weight(1f).fillMaxWidth()) {
@@ -1372,6 +1386,7 @@ private fun SportsHub(
                         // Nothing in the window: the highlighted game and its league's table.
                         HubIdlePanel(
                             focusedId = hubFocus,
+                            listState = listState,
                             shown = remember(sections) { sections.live + sections.upcoming + sections.weekLong + sections.finished },
                             matches = matches,
                             settings = settings,
@@ -1386,7 +1401,7 @@ private fun SportsHub(
             }
         }
     } else {
-        Column(Modifier.fillMaxSize().padding(start = 56.dp, end = 36.dp, top = 20.dp, bottom = SportsSpace.Bottom)) {
+        Column(Modifier.fillMaxSize().padding(start = SportsSpace.Side, end = 36.dp, top = 20.dp, bottom = SportsSpace.Bottom)) {
             SportsHubHeader(now, use24h, filters)
             Spacer(Modifier.height(SportsSpace.RowGap))
             dayBar(Modifier.fillMaxWidth())
@@ -1398,7 +1413,7 @@ private fun SportsHub(
     LiveText(
         if (videoOn) "OK: game info  ·  Hold OK: watch it in the window" else "OK: game info  ·  Hold OK: watch it",
         color = NuvioTheme.colors.TextTertiary, size = 10.sp,
-        modifier = Modifier.align(Alignment.BottomStart).padding(start = 60.dp, bottom = 8.dp)
+        modifier = Modifier.align(Alignment.BottomStart).padding(start = SportsSpace.Side + 4.dp, bottom = 8.dp)
     )
     statusLine()
     if (leaguesOpen) {
@@ -2548,7 +2563,7 @@ private fun GamePage(
     // Something playing: the two teams' colours wash across the top of the page and fade into it.
     Box(Modifier.fillMaxSize()) {
     if (showVideo && sides.size == 2) TeamColourWash(sides, Modifier.fillMaxWidth().height(TEAM_WASH_HEIGHT))
-    Column(Modifier.fillMaxSize().padding(start = 56.dp, end = 28.dp, top = 14.dp)) {
+    Column(Modifier.fillMaxSize().padding(start = SportsSpace.Side, end = 28.dp, top = 14.dp)) {
         if (others.size > 1) {
             GamesStrip(others, ev.id, settings.hideScores, use24h, openReq = stripReq,
                 onOpen = { game -> leaveGame { onOpenFromStrip(game) } })

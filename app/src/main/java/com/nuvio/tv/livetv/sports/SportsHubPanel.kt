@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,7 +13,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -21,6 +25,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -32,8 +37,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nuvio.tv.livetv.ui.LiveText
+import com.nuvio.tv.livetv.ui.ModernLook
 import com.nuvio.tv.ui.theme.NuvioTheme
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
 
 /*
  * The Sports page's right side when nothing is playing in the video window: the highlighted game
@@ -48,6 +56,38 @@ import kotlinx.coroutines.delay
 @Composable
 internal fun LeagueChip(league: League?, label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
+    if (ModernLook.on) {
+        // The league's logo in a circle, its name underneath.
+        Column(
+            modifier
+                .width(68.dp)
+                .onFocusChanged { focused = it.isFocused }
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Box(
+                Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .background(if (selected) SportsLook.CardRaised else SportsLook.Card)
+                    .border(
+                        if (focused) NuvioTheme.focusRing.border(2.dp)
+                        else androidx.compose.foundation.BorderStroke(if (selected) 2.dp else 1.dp, if (selected) NuvioTheme.colors.Secondary else SportsLook.Border),
+                        CircleShape
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                if (league != null) LeagueMark(league, 28.dp)
+                else LiveText(label, color = Color.White, size = 12.sp, weight = FontWeight.Black)
+            }
+            Spacer(Modifier.height(3.dp))
+            LiveText(
+                if (league != null) label else "", color = if (selected || focused) Color.White else SportsLook.Dim, size = 10.sp,
+                weight = if (selected) FontWeight.Bold else FontWeight.Medium, align = TextAlign.Center, marquee = focused
+            )
+        }
+        return
+    }
     val shape = RoundedCornerShape(50)
     Row(
         modifier
@@ -98,6 +138,7 @@ internal fun NextMatchDayNote(text: String, sub: String) {
 @Composable
 internal fun HubIdlePanel(
     focusedId: State<String?>,
+    listState: LazyListState,
     shown: List<SportsEvent>,
     matches: Map<String, List<ChannelMatch>>,
     settings: SportsSettings,
@@ -107,8 +148,16 @@ internal fun HubIdlePanel(
     viewModel: SportsViewModel,
     modifier: Modifier = Modifier
 ) {
-    val id = focusedId.value
-    val ev = shown.firstOrNull { it.id == id } ?: shown.firstOrNull()
+    // The highlight moves straight away; this panel and its table wait until you stop on a game.
+    var settledId by remember { mutableStateOf(focusedId.value) }
+    LaunchedEffect(focusedId, listState) {
+        snapshotFlow { focusedId.value }.collectLatest { id ->
+            delay(ROW_PREVIEW_DELAY_MS)
+            snapshotFlow { listState.isScrollInProgress }.first { !it }
+            settledId = id
+        }
+    }
+    val ev = shown.firstOrNull { it.id == settledId } ?: shown.firstOrNull()
     Column(modifier) {
         if (ev == null) {
             Column(Modifier.fillMaxWidth().sportsFrame(false, accent = NuvioTheme.colors.Secondary).padding(16.dp)) {

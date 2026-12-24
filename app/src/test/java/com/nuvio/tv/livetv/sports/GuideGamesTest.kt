@@ -44,7 +44,7 @@ class GuideGamesTest {
         listOf("NFL Football: Chicago Bears at Detroit Lions (Week 16)", "LIVE: Bears @ Lions", "NFL: Detroit Lions vs. Chicago Bears",
             "NFL: Chicago at Detroit").forEach {
             val found = g.gameFor(show(it))
-            assertEquals(it, "Bears at Lions", found?.title)
+            assertEquals(it, "Bears @ Lions", found?.title)
             assertEquals("logo/Bears" to "logo/Lions", found?.first?.logo to found?.second?.logo)
         }
     }
@@ -60,15 +60,15 @@ class GuideGamesTest {
     @Test
     fun `the match-up in the episode title counts`() {
         val g = guide(game(bears, lions))
-        assertEquals("Bears at Lions", g.gameFor(show("NFL Football", "${SUB_TITLE_MARK}Chicago Bears at Detroit Lions\nWeek 16."))?.title)
+        assertEquals("Bears @ Lions", g.gameFor(show("NFL Football", "${SUB_TITLE_MARK}Chicago Bears at Detroit Lions\nWeek 16."))?.title)
     }
 
     @Test
     fun `a description names the game only under a plain sport title`() {
         val g = guide(game(bears, lions), game(giants, cowboys))
         val about = "The Bears visit the Lions."
-        assertEquals("Bears at Lions", g.gameFor(show("NFL Football", about))?.title)
-        assertEquals("Bears at Lions", g.gameFor(show("Sunday Night Football", about))?.title)
+        assertEquals("Bears @ Lions", g.gameFor(show("NFL Football", about))?.title)
+        assertEquals("Bears @ Lions", g.gameFor(show("Sunday Night Football", about))?.title)
         assertNull(g.gameFor(show("SportsCenter", about)))
         assertNull("two games", g.gameFor(show("NFL Football", "The Bears visit the Lions, or the Giants visit the Cowboys.")))
         assertTrue(g.needsDetails(show("NFL Football")))
@@ -94,8 +94,8 @@ class GuideGamesTest {
         val big = game("Michigan State" to "Spartans", "Ohio State" to "Buckeyes", college)
         val title = "College Football: Michigan State at Ohio State"
         assertNull(guide(small).gameFor(show(title)))
-        assertEquals("Michigan State at Ohio State", guide(small, big).gameFor(show(title))?.title)
-        assertEquals("Michigan at Ohio", guide(small, big).gameFor(show("College Football: Michigan at Ohio"))?.title)
+        assertEquals("Michigan State @ Ohio State", guide(small, big).gameFor(show(title))?.title)
+        assertEquals("Michigan @ Ohio", guide(small, big).gameFor(show("College Football: Michigan at Ohio"))?.title)
     }
 
     @Test
@@ -103,5 +103,30 @@ class GuideGamesTest {
         val before = GuideGames.from(listOf(game(bears, lions)), now)
         assertEquals(before, GuideGames.from(listOf(game(bears, lions, score = "7", state = GameState.LIVE)), now + 5 * minute))
         assertTrue(GuideGames.from(listOf(game(bears, lions, timed = false), game(bears, lions, state = GameState.OFF)), now).isEmpty())
+    }
+
+    private fun channel(key: String) = com.nuvio.tv.livetv.model.LiveChannel(key = key, sourceId = "s", sourceName = "s", name = key, url = "u",
+        tvgId = null, tvgName = null, logo = null, groupId = "g", group = "g", number = 1)
+
+    @Test
+    fun `a bowl listed under its own name uses the game Sports matched`() {
+        val bowl = "College Football: Sponsor Example Bowl"
+        val game = game("Texas" to "Longhorns", "Ohio" to "Bobcats", college)
+        val other = game("Iowa" to "Hawkeyes", "Utah" to "Utes", college)
+        fun match(score: Int, how: String = "Guide: $bowl", program: EpgProgram? = null) =
+            ChannelMatch(channel("espn"), score, how, program, null, false, bowl)
+        fun guide(matches: Map<String, List<ChannelMatch>>) =
+            GuideGames(GuideGames.from(listOf(game, other), now), GuideGames.listings(matches))
+
+        val sure = guide(mapOf(game.id to listOf(match(90))))
+        assertNull("not from the title", sure.gameFor(show(bowl)))
+        assertEquals("Texas @ Ohio", sure.gameFor(show(bowl), "espn")?.title)
+        assertNull("another channel", sure.gameFor(show(bowl), "fox"))
+        assertNull("another show", sure.gameFor(show("Another Bowl"), "espn"))
+        assertNull("a later replay", sure.gameFor(show(bowl, start = now + 5 * 60 * minute), "espn"))
+        assertEquals("Texas @ Ohio", guide(mapOf(game.id to listOf(match(90, program = show(bowl))))).gameFor(show(bowl), "espn")?.title)
+        assertNull("only a maybe", guide(mapOf(game.id to listOf(match(70)))).gameFor(show(bowl), "espn"))
+        assertNull("matched by network, not by the listing", guide(mapOf(game.id to listOf(match(90, "Channel name")))).gameFor(show(bowl), "espn"))
+        assertNull("two games", guide(mapOf(game.id to listOf(match(90)), other.id to listOf(match(90)))).gameFor(show(bowl), "espn"))
     }
 }

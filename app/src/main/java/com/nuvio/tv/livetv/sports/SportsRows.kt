@@ -19,6 +19,17 @@ internal class SportsRow(
     val startIndex: Int = 0
 ) {
     enum class Kind { UPCOMING, TEAM, LEAGUE, WORD }
+
+    /**
+     * Where the row opens right now: the first game that isn't over, or the last game when all are.
+     * [startIndex] is from when the row was built, and a saved row keeps it after its games end.
+     */
+    fun startAt(now: Long): Int {
+        // Over: finished, called off, or a timed game that started hours ago and never went live (an old listing).
+        fun over(e: SportsEvent) = e.state == GameState.POST || (e.state == GameState.OFF && e.startMs < now) ||
+            (e.state == GameState.PRE && e.hasTime && e.startMs < now - 3 * 3_600_000L)
+        return events.indexOfFirst { !over(it) }.takeIf { it >= 0 } ?: (events.size - 1).coerceAtLeast(0)
+    }
 }
 
 /** [heroes]: the big card's games (on now first, then the next ones); left and right go through them. */

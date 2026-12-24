@@ -109,7 +109,7 @@ fun NuvioNavHost(
                 }
             }
             // The Sports page (scores, schedules, which of your channels show each game).
-            if (sportsShown) com.nuvio.tv.livetv.sports.SportsScreen(
+            if (sportsShown) com.nuvio.tv.livetv.ui.ModernGuideTheme { com.nuvio.tv.livetv.sports.SportsScreen(
                 onOpenLive = { com.nuvio.tv.livetv.sports.openLiveTvFullscreen(navController) },
                 onOpenMultiview = { channelKey ->
                     com.nuvio.tv.livetv.sports.SportsWatchLaunch.request(2, channelKey)
@@ -128,7 +128,7 @@ fun NuvioNavHost(
                         }
                     } else runCatching { navController.openMenuPage(route) }
                 }
-            )
+            ) }
         }
 
         composable(Screen.LiveTvMultiview.route) {

@@ -107,7 +107,7 @@ private val ROW_TOP_INSET = 33.dp
 
 /** The top half of My Sports: the big card (or the video window) and the table beside it. */
 private val TOP_HEIGHT = 186.dp
-private const val ROW_PREVIEW_DELAY_MS = 450L
+internal const val ROW_PREVIEW_DELAY_MS = 450L
 
 @OptIn(ExperimentalFoundationApi::class, androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
@@ -168,7 +168,7 @@ internal fun MyTeamsRows(
     // No big card while the window is in use: the highlight starts on the first row instead.
     val firstRowReq: () -> FocusRequester? = {
         page.rows.firstOrNull { it.events.isNotEmpty() }?.let { r ->
-            requesterFor("${r.key}|${r.events[r.startIndex.coerceIn(0, r.events.size - 1)].id}")
+            requesterFor("${r.key}|${r.events[r.startAt(now)].id}")
         }
     }
     fun focusTop(back: FocusRequester?) {
@@ -236,7 +236,7 @@ internal fun MyTeamsRows(
     }
 
     // Stops above the hint line at the bottom, so it never sits over a row.
-    Column(Modifier.fillMaxSize().padding(start = 56.dp, end = 28.dp, top = 20.dp, bottom = SportsSpace.Bottom)) {
+    Column(Modifier.fillMaxSize().padding(start = SportsSpace.Side, end = 28.dp, top = 20.dp, bottom = SportsSpace.Bottom)) {
         header()
         // 12dp under the top bar, the same as every Sports page (the bar keeps 2dp of its own).
         Spacer(Modifier.height(SportsSpace.RowGap + SportsSpace.RowPad))
@@ -328,7 +328,7 @@ internal fun MyTeamsRows(
                                 color = SportsLook.Dim, size = 12.sp, modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
                             )
                         } else {
-                            val state = rowState(row.key, row.startIndex)
+                            val state = rowState(row.key, row.startAt(now))
                             val keyAt: (Int) -> String = { i -> "${row.key}|${row.events[i].id}" }
                             // The card you left this row on, by game (not by position, which shifts).
                             val lastOnRow = remember(row.key) { arrayOfNulls<String>(1) }
@@ -342,7 +342,7 @@ internal fun MyTeamsRows(
                                         .focusRestorer {
                                             val visible = state.layoutInfo.visibleItemsInfo.map { it.index }
                                             val back = lastOnRow[0]?.let { id -> row.events.indexOfFirst { it.id == id } }?.takeIf { it >= 0 && it in visible }
-                                            val idx = back ?: row.startIndex.takeIf { it in visible } ?: visible.firstOrNull()
+                                            val idx = back ?: row.startAt(now).takeIf { it in visible } ?: visible.firstOrNull()
                                             idx?.let { requesterFor(keyAt(it)) } ?: FocusRequester.Default
                                         }
                                         .focusGroup(),
@@ -475,7 +475,12 @@ internal fun RowCard(
             OneLine(listOfNotNull(league?.name, round).joinToString(" · "), Color(0xFFB4B9C6), 9.sp, FontWeight.SemiBold, Modifier.weight(1f))
             CornerBadge(ev, now, playing)
         }
-        if (sides.size == 2) {
+        if (sides.size == 2 && com.nuvio.tv.livetv.ui.ModernLook.on) {
+            ModernMatchup(
+                ev, sport, sides, hideScores, Modifier.fillMaxWidth().height(48.dp), follows,
+                logo = 30.dp, name = 11.sp, score = 14.sp, showRecords = sport == Sport.AMERICAN_FOOTBALL && !hideScores
+            )
+        } else if (sides.size == 2) {
             val showScore = ev.hasScore && !hideScores
             val lead = if (showScore) sides.maxByOrNull { it.score?.toDoubleOrNull() ?: 0.0 } else null
             val tied = showScore && sides[0].score == sides[1].score
@@ -530,6 +535,7 @@ private fun CornerBadge(ev: SportsEvent, now: Long, playing: Boolean) {
     when {
         playing -> PlayingBadge()
         rec -> RecBadge()
+        SportsStale.byClock(ev) -> if (ev.state == GameState.LIVE) OutlineBadge("STARTED", colors.Secondary)
         ev.state == GameState.LIVE -> SportsBadge("● LIVE", SportsLook.Live, Color.White)
         ev.state == GameState.PRE -> when (dayWord(ev.startMs, now)) {
             "Today" -> OutlineBadge("TODAY", colors.Secondary)
@@ -581,6 +587,7 @@ private fun HeroCard(
     val mine = sides.firstOrNull { follows.followsTeam(ev.leagueId, it.team.id) }
     val look = if (sides.size != 2) eventLook(ev, league) else null
     val label = when {
+        ev.state == GameState.LIVE && SportsStale.byClock(ev) -> "STARTED"
         ev.state == GameState.LIVE -> "● LIVE NOW"
         ev.state == GameState.POST -> "FINAL · ${dayWord(ev.startMs, now).uppercase()}"
         mine != null -> "NEXT FOR ${mine.team.name.uppercase()} · ${dayWord(ev.startMs, now).uppercase()}"

@@ -171,6 +171,7 @@ internal fun glassColor(level: String): Color {
 /** The info bar above the guide: "Standard" is exactly as dark as the guide's own tiles. */
 @Composable
 internal fun guideInfoGlass(level: String): Color {
+    if (ModernLook.on) return ModernLook.Panel
     return GuideColors.infoGlass(NuvioTheme.colors, level)
 }
 
@@ -299,7 +300,9 @@ internal fun LiveTvPlayerPanel(
                     // As tall as the middle column, so the gap above and below it matches the one
                     // on its left (never smaller than before), and 2:3 like a poster.
                     val posterHeight = maxOf(76.dp, middleHeight)
-                    Box(
+                    // Modern: the guide's poster (a wide picture gets a wider frame, a missing one a large logo).
+                    if (ModernLook.on) GuidePoster(poster, channel, Modifier.height(posterHeight))
+                    else Box(
                         Modifier.width(posterHeight * (52f / 76f)).height(posterHeight).clip(shape)
                             .background(colors.BackgroundCard.copy(alpha = 0.85f))
                             .border(1.dp, Color.White.copy(alpha = 0.12f), shape),
